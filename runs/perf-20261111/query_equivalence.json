@@ -1,0 +1,30 @@
+{
+  "raw_query_verification": "3 representative requests, every penetration and force query checked against reference, all assertions passed",
+  "full_plan_comparison": [
+    {
+      "request": 0,
+      "max_abs_action_difference": 0.0,
+      "score_difference": 0.0
+    },
+    {
+      "request": 1,
+      "max_abs_action_difference": 0.0,
+      "score_difference": 0.0
+    },
+    {
+      "request": 2,
+      "max_abs_action_difference": 0.0,
+      "score_difference": 0.0
+    },
+    {
+      "request": 3,
+      "max_abs_action_difference": 0.0,
+      "score_difference": 0.0
+    },
+    {
+      "request": 4,
+      "max_abs_action_difference": 0.0,
+      "score_difference": 0.0
+    }
+  ]
+}

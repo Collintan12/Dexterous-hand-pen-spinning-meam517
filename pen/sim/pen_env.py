@@ -78,6 +78,9 @@ class PenSpinCfg(DirectRLEnvCfg):
     mass_range: tuple = (0.85, 1.15)
     friction_range: tuple = (0.9, 1.1)
     settle_s: float = 1.0
+    # Opt-in MPC runtime optimization. Physics/contact reporting stays enabled.
+    fast_contact_queries: bool = False
+    verify_contact_queries: bool = False
     # control
     action_scale: float = 0.05  # rad per control step
     # task
@@ -200,6 +203,25 @@ class PenSpinEnv(DirectRLEnv):
         return pos, quat, axis
 
     def _finger_forces(self):
+        if self.cfg.fast_contact_queries:
+            per = torch.zeros(self.num_envs, 5, device=self.device)
+            palm = torch.zeros(self.num_envs, device=self.device)
+            for finger, sensor in self.contact_sensors:
+                f = sensor.contact_physx_view.get_contact_force_matrix(dt=SIM_DT).reshape(self.num_envs, -1, 3)[:, 0].norm(dim=-1)
+                if finger >= 0:
+                    per[:, finger] += f
+                else:
+                    palm += f
+            if self.cfg.verify_contact_queries:
+                for _, sensor in self.contact_sensors:
+                    sensor.update(0.0, force_recompute=True)
+                expected = self._finger_forces_reference()
+                torch.testing.assert_close(per, expected[0], rtol=1e-6, atol=1e-7)
+                torch.testing.assert_close(palm, expected[1], rtol=1e-6, atol=1e-7)
+            return per, palm
+        return self._finger_forces_reference()
+
+    def _finger_forces_reference(self):
         per = torch.zeros(self.num_envs, 5, device=self.device)
         palm = torch.zeros(self.num_envs, device=self.device)
         for finger, sensor in self.contact_sensors:
@@ -212,6 +234,20 @@ class PenSpinEnv(DirectRLEnv):
 
     def physx_penetration(self):
         """Deepest PhysX-reported pen-hand contact penetration per env (m, >= 0)."""
+        if self.cfg.fast_contact_queries:
+            from contact_reduction import deepest_penetration
+            buffers = [sensor.contact_physx_view.get_contact_data(dt=SIM_DT) for _, sensor in self.contact_sensors]
+            result = deepest_penetration(
+                torch.stack([b[3].reshape(-1) for b in buffers]),
+                torch.stack([b[4].reshape(self.num_envs, -1)[:, 0] for b in buffers]),
+                torch.stack([b[5].reshape(self.num_envs, -1)[:, 0] for b in buffers]),
+            )
+            if self.cfg.verify_contact_queries:
+                torch.testing.assert_close(result, self._physx_penetration_reference(), rtol=0, atol=0)
+            return result
+        return self._physx_penetration_reference()
+
+    def _physx_penetration_reference(self):
         worst = torch.zeros(self.num_envs, device=self.device)
         for _, sensor in self.contact_sensors:
             _, _, _, sep, count, start = sensor.contact_physx_view.get_contact_data(dt=SIM_DT)
