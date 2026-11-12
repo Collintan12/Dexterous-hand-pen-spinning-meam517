@@ -1,0 +1,16 @@
+{
+  "entry_command": "bash \u6d4b\u8bd51/run_baseline.sh --seconds 10 --seed 3 --gpu 0",
+  "expanded_command": "bash /home/linyue/Desktop/517new/run.sh pen continuous /home/linyue/Desktop/517new/\u6d4b\u8bd51/results/icem-seed3-10s-20261111-202240-898109616 0 --sampler icem --seed 3 --seconds 10 --knots 4 --population 128 --generations 3 --noise-beta 2.0 --elite-reuse 0.3 --warm-start shift --continuous-objective uncapped --target-rps 1.0 --sign 1 --actor-mass-scale 1.0 --actor-friction-scale 1.0 --model-mass-scale 1.0 --model-friction-scale 1.0",
+  "exit_code": 0,
+  "numerical_passed": false,
+  "top_render_exit_code": 0,
+  "analysis_exit_code": 0,
+  "unexecuted_stages": [
+    "10s seed4",
+    "10s seed5",
+    "30s seed3",
+    "60s seed3"
+  ],
+  "core_source_hashes_unchanged": true,
+  "recorded_at": "2026-11-11T20:33:04.723461-05:00"
+}

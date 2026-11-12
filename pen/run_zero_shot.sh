@@ -4,16 +4,31 @@
 # ISAAC_PY: Isaac Lab python (GPU). PY: CPU python with pen/requirements.txt (rendering).
 set -euo pipefail
 out=$(realpath -m "$1") gpu=${2:-0}
+shift
+if [[ $# -gt 0 ]]; then shift; fi
 cd "$(dirname "$0")"
-mkdir -p "$out"
+if [[ -d "$out" && -n "$(ls -A "$out")" ]]; then
+  echo "Output directory must be empty: $out" >&2
+  exit 2
+fi
 export CUDA_VISIBLE_DEVICES=$gpu OMNI_KIT_ACCEPT_EULA=YES OMP_NUM_THREADS=3
+"$ISAAC_PY" -c 'import torch; torch.cuda.is_available() or exit("CUDA unavailable: run from a GPU-enabled session"); torch.ones(1, device="cuda").sum().item()'
+mkdir -p "$out"
 # The actor simulates the recorded run; the planner evaluates candidate finger targets in separate copies.
-"$ISAAC_PY" zero_shot/mpc_pen.py --role actor --out "$out" --seed 3 > "$out/actor.log" 2>&1 &
+"$ISAAC_PY" zero_shot/mpc_pen.py --role actor --out "$out" --seed 3 "$@" > "$out/actor.log" 2>&1 &
 actor=$!
-"$ISAAC_PY" zero_shot/mpc_pen.py --role planner --out "$out" --seed 3 > "$out/planner.log" 2>&1 &
+"$ISAAC_PY" zero_shot/mpc_pen.py --role planner --out "$out" --seed 3 "$@" > "$out/planner.log" 2>&1 &
 planner=$!
 trap 'kill $actor $planner 2>/dev/null || true' EXIT   # Isaac can hang on shutdown after saving
-while [[ ! -s "$out/finished.json" ]]; do kill -0 $actor; sleep 2; done
+while [[ ! -s "$out/finished.json" ]]; do
+  if ! kill -0 "$actor" 2>/dev/null || ! kill -0 "$planner" 2>/dev/null; then
+    echo "Simulation exited before completion; see $out/actor.log and $out/planner.log" >&2
+    tail -n 12 "$out/actor.log" "$out/planner.log" >&2
+    exit 1
+  fi
+  sleep 2
+done
+kill "$actor" "$planner" 2>/dev/null || true
 cat "$out/report.json"; echo
 
 "$PY" zero_shot/export_for_render.py "$out"

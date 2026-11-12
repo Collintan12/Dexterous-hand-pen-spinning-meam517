@@ -1,0 +1,406 @@
+diff --git a/.gitignore b/.gitignore
+index 7be66af..bdc96fe 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -6,3 +6,4 @@ __pycache__/
+ .pytest_cache/
+ .ruff_cache/
+ .vscode/
++.cache/
+diff --git a/README.md b/README.md
+index 0c7ea4f..7635410 100644
+--- a/README.md
++++ b/README.md
+@@ -1,5 +1,35 @@
+ # Dexterous Astra
+ 
++## 本机运行环境
++
++桌面 `517new` 已配置独立环境，可在项目目录直接运行：
++
++```bash
++./run.sh cube policy       # 魔方：已训练策略
++./run.sh cube zero_shot    # 魔方：零样本控制器
++./run.sh pen policy        # 转笔：已训练策略
++./run.sh pen zero_shot     # 转笔：零样本规划器
++./run.sh pen continuous    # 转笔：实验性持续规划模式，默认 30 秒（尚未 GPU 验证）
++```
++
++结果默认保存到 `runs/任务-模式-时间/`。第三个参数可指定输出目录，转笔的第四个参数可指定 GPU 编号（默认 0）。
++
++持续转笔、预测误差记录及质量/摩擦参数校准见 [pen/CONTINUOUS.md](pen/CONTINUOUS.md)。零样本和持续模式在 GPU 参数后可继续传入 `--seconds`、`--seed` 等规划器选项；输出目录必须为空。
++
++CEM / iCEM 采样器对照与 MPPI、DROP 参考见 [pen/MPC_REFERENCES.md](pen/MPC_REFERENCES.md)。`--sampler icem` 已完成 CPU 逻辑测试，尚未完成 PhysX 集成验证。
++
++交互式开发时使用 `source ./env.sh cube` 或 `source ./env.sh pen`，随后可用 `$PY` 运行相应的 MuJoCo 工具，转笔仿真则使用 `$ISAAC_PY`。
++
++- `.venv/cube`：Python 3.12，按 `cube/requirements.txt` 安装。
++- `.venv/pen`：Python 3.11，按 `pen/requirements.txt` 安装，用于评分和渲染。
++- `.venv/isaac`：Python 3.11，复用 `/home/linyue/isaac/env_isaaclab` 的 Isaac Sim 5.1 / Isaac Lab 2.3.2 和 CUDA 12.8 PyTorch；本地覆盖 `rsl-rl-lib==3.0.1`。该环境依赖现有 Isaac 安装目录。
++- Sharpa 模型位于 `third_party/sharpa-urdf-usd-xml`，固定为项目指定的 `0d447b6889e6d993758169dfc0aa75ee9f6ad8d7`；魔方和 Wuji 模型自动缓存到项目 `.cache/`。
++- `env.sh` 设置 `PY`、`ISAAC_PY`、`SHARPA_ROOT` 和 EGL 无窗口渲染变量；现有 Isaac 安装的依赖保持原样。
++
++环境验证已通过：两套 PyTorch 的 RTX 5080 CUDA 运算、魔方的双手/双臂场景构建与 EGL 渲染、四个魔方策略检查点推理，以及转笔 Isaac Lab 单次 0.2 秒策略推理和录像回放。转笔验证输出在 `runs/env-check-pen/`；这是环境冒烟验证，未据此验证完整任务成功率。已安装包清单保存在 `.venv/cube-installed.txt` 和 `.venv/pen-installed.txt`。
++
++---
++
+ ![Zero-shot and trained pen spinning and Rubik's cube](assets/cover.jpg)
+ 
+ > [!NOTE]
+diff --git a/pen/run_zero_shot.sh b/pen/run_zero_shot.sh
+index 85ed55a..8a13b71 100755
+--- a/pen/run_zero_shot.sh
++++ b/pen/run_zero_shot.sh
+@@ -4,16 +4,31 @@
+ # ISAAC_PY: Isaac Lab python (GPU). PY: CPU python with pen/requirements.txt (rendering).
+ set -euo pipefail
+ out=$(realpath -m "$1") gpu=${2:-0}
++shift
++if [[ $# -gt 0 ]]; then shift; fi
+ cd "$(dirname "$0")"
+-mkdir -p "$out"
++if [[ -d "$out" && -n "$(ls -A "$out")" ]]; then
++  echo "Output directory must be empty: $out" >&2
++  exit 2
++fi
+ export CUDA_VISIBLE_DEVICES=$gpu OMNI_KIT_ACCEPT_EULA=YES OMP_NUM_THREADS=3
++"$ISAAC_PY" -c 'import torch; torch.cuda.is_available() or exit("CUDA unavailable: run from a GPU-enabled session"); torch.ones(1, device="cuda").sum().item()'
++mkdir -p "$out"
+ # The actor simulates the recorded run; the planner evaluates candidate finger targets in separate copies.
+-"$ISAAC_PY" zero_shot/mpc_pen.py --role actor --out "$out" --seed 3 > "$out/actor.log" 2>&1 &
++"$ISAAC_PY" zero_shot/mpc_pen.py --role actor --out "$out" --seed 3 "$@" > "$out/actor.log" 2>&1 &
+ actor=$!
+-"$ISAAC_PY" zero_shot/mpc_pen.py --role planner --out "$out" --seed 3 > "$out/planner.log" 2>&1 &
++"$ISAAC_PY" zero_shot/mpc_pen.py --role planner --out "$out" --seed 3 "$@" > "$out/planner.log" 2>&1 &
+ planner=$!
+ trap 'kill $actor $planner 2>/dev/null || true' EXIT   # Isaac can hang on shutdown after saving
+-while [[ ! -s "$out/finished.json" ]]; do kill -0 $actor; sleep 2; done
++while [[ ! -s "$out/finished.json" ]]; do
++  if ! kill -0 "$actor" 2>/dev/null || ! kill -0 "$planner" 2>/dev/null; then
++    echo "Simulation exited before completion; see $out/actor.log and $out/planner.log" >&2
++    tail -n 12 "$out/actor.log" "$out/planner.log" >&2
++    exit 1
++  fi
++  sleep 2
++done
++kill "$actor" "$planner" 2>/dev/null || true
+ cat "$out/report.json"; echo
+ 
+ "$PY" zero_shot/export_for_render.py "$out"
+diff --git a/pen/sim/render.py b/pen/sim/render.py
+index 7503354..057fceb 100644
+--- a/pen/sim/render.py
++++ b/pen/sim/render.py
+@@ -52,6 +52,10 @@ def main():
+     z = np.load(run / "trajectories.npz")
+     meta = json.loads((run / "meta.json").read_text())
+     score = json.loads((run / "score.json").read_text()) if (run / "score.json").exists() else None
++    report = json.loads((run / "report.json").read_text()) if (run / "report.json").exists() else {}
++    parameters = report.get("model_parameters", {})
++    physics_label = (f"pen mass x{parameters.get('actor_mass_scale', 1):g}, "
++                     f"friction x{parameters.get('actor_friction_scale', 1):g}")
+     i = a.trial
+     m = build()
+     m.vis.global_.offwidth = max(m.vis.global_.offwidth, SIZE)
+@@ -103,7 +107,7 @@ def main():
+             )
+             dr.text(
+                 (12, 8 + SIZE // 28),
+-                f"Isaac Lab PhysX states drawn in MuJoCo | nominal physics (g=9.81) | seed {meta['seed0'] + i}",
++                f"PhysX replay | {physics_label} | seed {meta['seed0'] + i}",
+                 font=small,
+                 fill=(200, 200, 200),
+             )
+diff --git a/pen/zero_shot/mpc_pen.py b/pen/zero_shot/mpc_pen.py
+index 2024984..3abb099 100644
+--- a/pen/zero_shot/mpc_pen.py
++++ b/pen/zero_shot/mpc_pen.py
+@@ -7,7 +7,7 @@ no learned checkpoint, no object forces and no artificial animation.
+ 
+ import argparse, json, math, os, sys, time
+ from pathlib import Path
+-from isaaclab.app import AppLauncher
++from model_tools import continuous_metrics, set_pen_physics, shift_keyframes, transition_error
+ 
+ p = argparse.ArgumentParser()
+ p.add_argument("--role", choices=["actor", "planner"], required=True)
+@@ -15,14 +15,44 @@ p.add_argument("--out", type=Path, required=True)
+ p.add_argument("--seed", type=int, default=3)
+ p.add_argument("--population", type=int, default=128)
+ p.add_argument("--generations", type=int, default=3)
++p.add_argument("--sampler", choices=["cem", "icem"], default="cem")
++p.add_argument("--knots", type=int, default=2, help="Keyframes, each covering 0.2 s")
++p.add_argument("--noise-beta", type=float, default=2.0, help="iCEM temporal noise power exponent (0=white)")
++p.add_argument("--elite-reuse", type=float, default=0.3, help="Fraction of previous iCEM elites to re-evaluate")
+ p.add_argument("--seconds", type=float, default=12)
+ p.add_argument("--sign", type=int, default=1)
++p.add_argument("--continuous", action="store_true", help="Rotate for --seconds, without the two-turn stop")
++p.add_argument("--target-rps", type=float, default=1.0, help="Continuous-mode reference speed in turns/s")
++p.add_argument("--continuous-objective", choices=["uncapped", "speed"], default="speed")
++p.add_argument("--warm-start", choices=["auto", "reuse", "shift"], default="auto",
++               help="auto: reuse for baseline CEM, shift for iCEM; shift resamples the remaining plan")
++p.add_argument("--actor-mass-scale", type=float, default=1.0)
++p.add_argument("--actor-friction-scale", type=float, default=1.0)
++p.add_argument("--model-mass-scale", type=float, default=1.0)
++p.add_argument("--model-friction-scale", type=float, default=1.0)
++# Kit can consume --help on import; task help must work without booting Isaac.
++if "--help" in sys.argv or "-h" in sys.argv:
++    p.print_help()
++    raise SystemExit(0)
++from isaaclab.app import AppLauncher
+ AppLauncher.add_app_launcher_args(p)
+ a = p.parse_args()
++for name in ("seconds", "target_rps", "actor_mass_scale", "actor_friction_scale", "model_mass_scale", "model_friction_scale"):
++    if not math.isfinite(getattr(a, name)) or getattr(a, name) <= 0:
++        p.error(f"--{name.replace('_', '-')} must be finite and positive")
++if a.sign not in (-1, 1) or a.population < 8 or a.generations < 1:
++    p.error("sign must be +/-1, population >= 8, generations >= 1")
++if a.knots < 2 or not math.isfinite(a.noise_beta) or not 0 <= a.noise_beta <= 4:
++    p.error("knots must be >= 2 and noise-beta must be in [0, 4]")
++if not 0 <= a.elite_reuse <= 1:
++    p.error("elite-reuse must be in [0, 1]")
++if a.continuous and a.seconds < 2:
++    p.error("continuous evaluation requires at least 2 seconds")
+ a.headless = True
+ app = AppLauncher(a).app
+ import numpy as np
+ import torch
++from sampling import sample_icem
+ 
+ HERE = Path(__file__).resolve().parent
+ sys.path.insert(0, str(HERE.parent / "sim"))
+@@ -37,12 +67,17 @@ cfg.sim.device = a.device
+ cfg.mass_range = (1.0, 1.0)
+ cfg.friction_range = (1.0, 1.0)
+ env = PenSpinEnv(cfg)
++mass_scale = a.actor_mass_scale if a.role == "actor" else a.model_mass_scale
++friction_scale = a.actor_friction_scale if a.role == "actor" else a.model_friction_scale
++if mass_scale != 1.0 or friction_scale != 1.0:
++    set_pen_physics(env, [mass_scale] * env.num_envs, [friction_scale] * env.num_envs)
+ dev = env.device
+ n = env.num_envs
+ a.out.mkdir(parents=True, exist_ok=True)
+ lo, hi = env.q_lo, env.q_hi
+ K = 12
+ EXEC = 6
++SHIFT_WARM = a.warm_start == "shift" or (a.warm_start == "auto" and a.sampler == "icem")
+ 
+ 
+ def step(target):
+@@ -81,9 +116,11 @@ def atomic_json(path, data):
+ 
+ 
+ started = time.time()
++atomic_json(a.out / f"{a.role}_config.json", {k: str(v) if isinstance(v, Path) else v for k, v in vars(a).items()})
+ if a.role == "planner":
+     i = 0
+     warm = None
++    previous_elites = None
+     while not (a.out / "finished.json").exists():
+         request = a.out / f"request-{i:04d}.npz"
+         if not request.exists():
+@@ -93,30 +130,42 @@ if a.role == "planner":
+         start = torch.tensor(s["targets"], device=dev)
+         ref = torch.tensor(s["ref"], device=dev)
+         net = float(s["net"])
+-        remaining = max(0, 4 * math.pi - net)
+-        mean = start.expand(2, -1).clone() if warm is None else warm.clone()
++        remaining = math.inf if a.continuous else max(0, 4 * math.pi - net)
++        mean = start.expand(a.knots, -1).clone() if warm is None else warm.clone()
+         std = torch.full_like(mean, 0.3)
+         std[:, [1, 3, 6, 10, 14, 17, 19]] *= 0.5
+         best = None
++        retained = previous_elites
+         for gen in range(a.generations):
+-            noise = torch.randn(n, 2, 22, device=dev)
+-            noise = 0.65 * noise + 0.35 * noise[:, :1]
+-            points = (mean + noise * std).clamp(lo, hi)
+-            points[0] = start
++            if a.sampler == "icem":
++                points = sample_icem(mean, std, lo, hi, n, a.noise_beta, retained, a.elite_reuse)
++            else:
++                noise = torch.randn(n, a.knots, 22, device=dev)
++                noise = 0.65 * noise + 0.35 * noise[:, :1]
++                points = (mean + noise * std).clamp(lo, hi)
++            points[0] = mean if a.sampler == "icem" and gen == a.generations - 1 else start
+             if best is not None:
+                 points[1] = best[1]
+             restore(s)
+             prev, _, _ = heading()
+             total = torch.zeros(n, device=dev)
++            speed_error = torch.zeros(n, device=dev)
+             bad = torch.zeros(n, dtype=torch.bool, device=dev)
+             pen_max = torch.zeros(n, device=dev)
+-            for knot in range(2):
++            for knot in range(a.knots):
+                 begin = start.expand(n, -1) if knot == 0 else points[:, knot - 1]
+                 for k in range(K):
+                     step(begin + (points[:, knot] - begin) * (k + 1) / K)
+                     h, pos, axis = heading()
+-                    total += a.sign * (torch.remainder(h - prev + math.pi, 2 * math.pi) - math.pi)
++                    delta = a.sign * (torch.remainder(h - prev + math.pi, 2 * math.pi) - math.pi)
++                    total += delta
++                    speed_error += (delta / CONTROL_DT - a.target_rps * 2 * math.pi).square() / (a.knots * K)
+                     prev = h
++                    if knot == 0 and k == EXEC - 1:
++                        predicted_pen = env.pen.data.root_state_w.clone()
++                        predicted_pen[:, :3] -= env.scene.env_origins
++                        predicted_q = env._q().clone()
++                        predicted_qd = env._qd().clone()
+                     bad |= (
+                         (pos[:, 2] < ref[2] - 0.035)
+                         | ((pos[:, :2] - ref[:2]).norm(dim=-1) > 0.07)
+@@ -139,16 +188,37 @@ if a.role == "planner":
+             score -= (
+                 abs(axis[:, 2]) * 2 + pen_max * 500 + ((pos[:, :2] - ref[:2]).norm(dim=-1) - 0.035).clamp(min=0) * 30
+             )
++            if a.continuous and a.continuous_objective == "speed":
++                # Replace the rotation reward with velocity tracking. Keeping
++                # both would bias the optimum above the requested speed.
++                score -= total * 20
++                score -= 0.5 * speed_error
+             score = torch.where(bad, score - 1000, score)
+             order = score.argsort(descending=True)
+             winner = int(order[0])
+             if best is None or float(score[winner]) > best[0]:
+-                best = (float(score[winner]), points[winner].clone())
++                best = (float(score[winner]), points[winner].clone(), {
++                    "q": predicted_q[winner].cpu().tolist(),
++                    "qd": predicted_qd[winner].cpu().tolist(),
++                    "pen": predicted_pen[winner].cpu().tolist(),
++                })
+             elite = points[order[: max(8, n // 8)]]
++            if a.sampler == "icem":
++                retained = elite.clone()
+             mean = 0.25 * mean + 0.75 * elite.mean(0)
+             std = (0.25 * std + 0.75 * elite.std(0)).clamp(min=0.04)
+         warm = best[1]
+-        atomic_json(a.out / f"response-{i:04d}.json", dict(points=warm.cpu().tolist(), score=best[0]))
++        atomic_json(a.out / f"response-{i:04d}.json", dict(
++            points=warm.cpu().tolist(), score=best[0], predicted_after_exec=best[2],
++            prediction_steps=EXEC,
++            sampler=a.sampler, horizon_s=a.knots * K * CONTROL_DT,
++        ))
++        if a.sampler == "icem":
++            previous_elites = retained
++        if SHIFT_WARM:
++            warm = torch.as_tensor(shift_keyframes(warm.cpu().numpy(), EXEC, K), device=dev)
++            if previous_elites is not None:
++                previous_elites = torch.as_tensor(shift_keyframes(previous_elites.cpu().numpy(), EXEC, K), device=dev)
+         if i % 10 == 0:
+             print(
+                 json.dumps(
+@@ -176,12 +246,17 @@ else:
+     peak = 0.0
+     violation = 0.0
+     max_tilt = 0.0
++    net_angles = []
++    prediction_errors = []
++    transitions = []
++    waits = []
+ 
+     def record():
+         global prev, net, hold, dropped, peak, violation, max_tilt
+         h, pos, axis = heading()
+         net += a.sign * float(torch.remainder(h[0] - prev[0] + math.pi, 2 * math.pi) - math.pi)
+         prev = h.clone()
++        net_angles.append(net)
+         per, _ = env._finger_forces()
+         pen = env.physx_penetration()
+         peak = max(peak, float(pen[0]))
+@@ -211,7 +286,9 @@ else:
+             log[k].append(v[0].detach().cpu().numpy().copy())
+ 
+     record()
+-    for i in range(math.ceil(a.seconds * 60 / EXEC)):
++    max_steps = math.ceil(a.seconds / CONTROL_DT)
++    executed_steps = 0
++    for i in range(math.ceil(max_steps / EXEC)):
+         request = a.out / f"request-{i:04d}.npz"
+         temp = request.with_suffix(".tmp.npz")
+         np.savez(temp, **state(), targets=targets.cpu().numpy(), ref=ref, net=net)
+@@ -222,26 +299,44 @@ else:
+             if time.time() - wait > 180:
+                 raise TimeoutError("Planner response timed out")
+             time.sleep(0.1)
+-        point = torch.tensor(json.loads(response.read_text())["points"][0], device=dev)
++        waits.append(time.time() - wait)
++        plan = json.loads(response.read_text())
++        point = torch.tensor(plan["points"][0], device=dev)
+         begin = targets.clone()
+-        for k in range(EXEC):
++        start_state = state()
++        block_steps = 0
++        for k in range(min(EXEC, max_steps - executed_steps)):
+             targets = begin + (point - begin) * (k + 1) / K
+             step(targets[None])
+             record()
++            executed_steps += 1
++            block_steps += 1
+             if dropped:
+                 break
++        if block_steps == EXEC:
++            actual = state()
++            error = transition_error(plan["predicted_after_exec"], actual)
++            prediction_errors.append(dict(request=i, **error))
++            transitions.append(dict(
++                request=i, start={k: v.tolist() for k, v in start_state.items()},
++                targets=begin.cpu().tolist(), point=point.cpu().tolist(),
++                actual={k: v.tolist() for k, v in actual.items()},
++            ))
+         if i % 10 == 0:
+             print(
+                 json.dumps(dict(step=i, turns=net / (2 * math.pi), penetration=peak, sim_s=(len(log["q"]) - 1) / 60)),
+                 flush=True,
+             )
+-        if dropped or hold >= 60:
++        if dropped or (not a.continuous and hold >= 60):
+             break
+     np.savez_compressed(a.out / "trajectory.npz", **{k: np.stack(v) for k, v in log.items()}, fps=60)
+     report = dict(
+         simulator="Isaac Lab / PhysX",
+         robot="Sharpa Wave",
+         controller="non-RL closed-loop sampled finger-keyframe planner",
++        sampler=a.sampler,
++        horizon_s=a.knots * K * CONTROL_DT,
++        effective_warm_start="shift" if SHIFT_WARM else "reuse",
+         learned_checkpoint=None,
+         state_resets_during_replay=0,
+         object_actuation=False,
+@@ -252,7 +347,8 @@ else:
+         penetration_m=peak,
+         joint_violation_rad=violation,
+         max_tilt_deg=max_tilt,
+-        target_turns=2,
++        mode="continuous" if a.continuous else "two_turn_hold",
++        target_turns=None if a.continuous else 2,
+         hold_s=hold / 60,
+         passed=net >= 4 * math.pi
+         and hold >= 60
+@@ -263,8 +359,25 @@ else:
+         frames=len(log["q"]),
+         duration_s=(len(log["q"]) - 1) / 60,
+         wall_s=time.time() - started,
+-        physics="Nominal original Sharpa USD and PhysX; no learned policy; planning time omitted from simulation replay.",
++        physics="Original Sharpa USD and PhysX; pen scales recorded in model_parameters; no learned policy; planning time omitted from simulation replay.",
++    )
++    report["model_parameters"] = dict(
++        actor_mass_scale=a.actor_mass_scale, actor_friction_scale=a.actor_friction_scale,
++        model_mass_scale=a.model_mass_scale, model_friction_scale=a.model_friction_scale,
+     )
++    if a.continuous:
++        metrics = continuous_metrics(net_angles, CONTROL_DT, a.seconds, a.target_rps)
++        report.update(metrics, requested_duration_s=a.seconds, target_rps=a.target_rps,
++                      continuous_objective=a.continuous_objective)
++        report["passed"] = (metrics["completed_duration"] and metrics["sustained_rotation"]
++                            and not dropped and peak <= 0.002 and violation <= 0.05 and max_tilt < 45)
++    report["prediction_error_mean"] = {
++        k: float(np.mean([e[k] for e in prediction_errors]))
++        for k in prediction_errors[0] if k != "request"
++    } if prediction_errors else {}
++    report["mean_plan_wait_s"] = float(np.mean(waits)) if waits else None
++    atomic_json(a.out / "prediction_errors.json", prediction_errors)
++    atomic_json(a.out / "transitions.json", dict(control_dt=CONTROL_DT, exec_steps=EXEC, knot_steps=K, transitions=transitions))
+     atomic_json(a.out / "report.json", report)
+     atomic_json(a.out / "finished.json", report)
+     print(json.dumps(report), flush=True)

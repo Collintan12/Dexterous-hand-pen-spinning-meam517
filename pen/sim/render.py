@@ -52,6 +52,10 @@ def main():
     z = np.load(run / "trajectories.npz")
     meta = json.loads((run / "meta.json").read_text())
     score = json.loads((run / "score.json").read_text()) if (run / "score.json").exists() else None
+    report = json.loads((run / "report.json").read_text()) if (run / "report.json").exists() else {}
+    parameters = report.get("model_parameters", {})
+    physics_label = (f"pen mass x{parameters.get('actor_mass_scale', 1):g}, "
+                     f"friction x{parameters.get('actor_friction_scale', 1):g}")
     i = a.trial
     m = build()
     m.vis.global_.offwidth = max(m.vis.global_.offwidth, SIZE)
@@ -103,7 +107,7 @@ def main():
             )
             dr.text(
                 (12, 8 + SIZE // 28),
-                f"Isaac Lab PhysX states drawn in MuJoCo | nominal physics (g=9.81) | seed {meta['seed0'] + i}",
+                f"PhysX replay | {physics_label} | seed {meta['seed0'] + i}",
                 font=small,
                 fill=(200, 200, 200),
             )
