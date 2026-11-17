@@ -2,7 +2,8 @@
 
 Physics is the official Sharpa USD (drives, armature, limits, convex-hull collision) plus a capsule pen.
 No forces, pose writes, constraints, or actuators ever act on the pen after a reset.
-Observations and actions are the ones the policy was trained with; rewards and terminations are not used.
+MPC sets joint targets and steps PhysX directly. The DirectRLEnv adapter below is
+retained for scene lifecycle compatibility; MPC does not use its observation or action interface.
 """
 
 from __future__ import annotations
@@ -81,6 +82,7 @@ class PenSpinCfg(DirectRLEnvCfg):
     # Opt-in MPC runtime optimization. Physics/contact reporting stays enabled.
     fast_contact_queries: bool = False
     verify_contact_queries: bool = False
+    record_video: bool = False  # Live actor cameras only; planner stays render-free.
     # control
     action_scale: float = 0.05  # rad per control step
     # task
@@ -167,8 +169,15 @@ class PenSpinEnv(DirectRLEnv):
         self.scene.clone_environments(copy_from_source=False)
         self.scene.articulations["robot"] = self.robot
         self.scene.rigid_objects["pen"] = self.pen
-        light = sim_utils.DomeLightCfg(intensity=2000.0, color=(0.8, 0.8, 0.8))
+        light = sim_utils.DomeLightCfg(
+            intensity=1000.0 if self.cfg.record_video else 2000.0,
+            color=(0.8, 0.8, 0.8), visible_in_primary_ray=not self.cfg.record_video,
+        )
         light.func("/World/Light", light)
+        self.recording_cameras = {}
+        if self.cfg.record_video:
+            from isaac_video import create_cameras
+            self.recording_cameras = create_cameras()
 
     def _randomize_pen_physics(self, env_ids):
         c = self.cfg
@@ -309,7 +318,7 @@ class PenSpinEnv(DirectRLEnv):
         )
         return valid, self._q()[env_ids].clone(), p[env_ids].clone(), qt[env_ids].clone(), tips
 
-    # ------------------------------------------------------------------ policy interface
+    # ------------------------------------------------------------------ DirectRLEnv adapter (unused by MPC)
     def _pre_physics_step(self, actions):
         self.action = actions.clamp(-1, 1)
         half = 0.5 * (self.q_hi - self.q_lo) * self.cfg.target_box

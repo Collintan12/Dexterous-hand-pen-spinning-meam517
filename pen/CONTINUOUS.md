@@ -4,28 +4,27 @@
 
 ## 首先区分目标与模型
 
-原始 `zero_shot/mpc_pen.py` 在净转角达到 4π 后截断旋转奖励、增大角速度惩罚，并在停稳一秒后退出。持续转笔首先需要移除该目标限制。模型是否需要校准，要通过短时预测误差判断，不能仅根据转笔停下来判断。
+原始 `mpc/mpc_pen.py` 在净转角达到 4π 后截断旋转奖励、增大角速度惩罚，并在停稳一秒后退出。持续转笔首先需要移除该目标限制。模型是否需要校准，要通过短时预测误差判断，不能仅根据转笔停下来判断。
 
 现有 PhysX 刚体与接触模型保持不变。新增的是持续任务、模型误差记录、可配置的笔质量/惯量和摩擦参数、离线参数网格拟合；没有训练神经网络动力学，也没有修改手部驱动。
 
-现已另加可选的 `--sampler icem`（独立 iCEM 风格适配）和 `--knots` 预测时域设置，原始 `cem` 仍为默认。论文参考、实现差异和相同条件的对照命令见 [MPC_REFERENCES.md](MPC_REFERENCES.md)。该采样器已运行上述 GPU 基线，但尚未证明持续转笔成功。
+统一入口 `./run.sh mpc` 默认使用 iCEM、4 个关键帧和 `uncapped` 目标，支持 `--sampler cem` 进行对照；低层脚本的原始参数默认值不代表统一入口配置。论文参考、实现差异和相同条件的对照命令见 [MPC_REFERENCES.md](MPC_REFERENCES.md)。该采样器已运行上述 GPU 基线，但尚未证明持续转笔成功。
 
 ## 实验入口
+
+当前入口默认使用 Isaac Sim 原生相机随 actor 执行录制近景/俯视视频；仅测数值时在命令末尾添加 `--no-record-video`。录制会增加墙钟耗时，性能对照须统一录制设置；历史计时和 MuJoCo 回放视频保留原义。
 
 从项目根目录运行，每次使用新的输出目录：
 
 ```bash
-# 原始“两圈后保持”的控制目标，附加预测误差记录
-./run.sh pen zero_shot runs/pen-hold-diagnostics 0
+# 当前 iCEM 持续转笔基线
+./run.sh mpc runs/pen-continuous-baseline 0 --seconds 10
 
-# 连续模式基线：只取消两圈上限，保留原旋转奖励和旧 warm start
-./run.sh pen continuous runs/pen-continuous-baseline 0 --seconds 10 --continuous-objective uncapped
-
-# 实验候选：追踪 1 圈/秒；将上一轮剩余计划平移作为初值
-./run.sh pen continuous runs/pen-continuous-speed 0 --seconds 10 --target-rps 1 --warm-start shift
+# 实验候选：只把目标函数改成速度追踪
+./run.sh mpc runs/pen-continuous-speed 0 --seconds 10 --continuous-objective speed --target-rps 1
 ```
 
-`speed` 目标使用整个预测段的角速度平方误差，取代原来只追求转角的奖励，继续保留支撑、平移速度、倾斜、穿透和越界惩罚。权重尚未经过 GPU 调优，不保证优于 `uncapped`。要比较效果，先固定 seed 和时长，每次只改变一个选项；再使用 `--seed 4`、`--seed 5` 等重复。默认连续时长为 30 秒，首次建议 10 秒，稳定后再逐级延长至 30、60 秒。
+`speed` 目标使用整个预测段的角速度平方误差，取代原来只追求转角的奖励，继续保留支撑、平移速度、倾斜、穿透和越界惩罚。权重尚未经过 GPU 调优，不保证优于 `uncapped`。要比较效果，先固定 seed 和时长，每次只改变一个选项；再使用 `--seed 4`、`--seed 5` 等重复。统一入口默认连续时长为 10 秒，稳定后再逐级延长至 30、60 秒。
 
 评估要求：运行至指定时长、无掉落、最大穿透不超过 2 mm、关节越界不超过 0.05 rad、倾斜小于 45°，且每个滑动的 2 秒窗口平均正向转速不少于目标转速的一半。这是初始工程验收门槛，不代表稳定性证明，也不要求每个瞬时速度都为正；反向转角会单独记录。
 
@@ -42,7 +41,7 @@ GPU 可用时拟合笔质量与摩擦：
 
 ```bash
 source ./env.sh pen
-"$ISAAC_PY" pen/zero_shot/identify_pen_model.py runs/pen-continuous-baseline \
+"$ISAAC_PY" pen/mpc/identify_pen_model.py runs/pen-continuous-baseline \
   --output runs/pen-model-calibration.json \
   --mass-grid 0.85 1 1.15 --friction-grid 0.8 1 1.2
 ```
@@ -62,5 +61,5 @@ source ./env.sh pen
 CPU 检查：
 
 ```bash
-.venv/pen/bin/python -m unittest discover -s pen/zero_shot -p 'test_*.py'
+.venv/isaac/bin/python -m unittest discover -s pen/mpc -p 'test_*.py'
 ```

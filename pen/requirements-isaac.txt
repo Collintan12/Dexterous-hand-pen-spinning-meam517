@@ -1,0 +1,3 @@
+# Local overlay for the existing Isaac Sim 5.1 / Isaac Lab 2.3.2 environment.
+# SyntheticData/OmniGraph camera bindings require the NumPy 1.x ABI.
+numpy==1.26.4

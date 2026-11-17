@@ -29,16 +29,6 @@ for f in (
 ):
     if Path(f).exists():
         FONT = f
-GATE_CHECKS = (
-    "turns_ok",
-    "timing_ok",
-    "hold_ok",
-    "limits_ok",
-    "penetration_ok",
-    "participation_ok",
-    "all_fingers_ok",
-    "thumb_release_ok",
-)
 
 
 def main():
@@ -46,13 +36,13 @@ def main():
     ap.add_argument("run")
     ap.add_argument("--trial", type=int, default=0)
     ap.add_argument("--views", nargs="*", default=["close"], choices=list(VIEWS))
-    ap.add_argument("--title", default="PPO policy")
+    ap.add_argument("--title", default=None, help="Override the title inferred from the MPC report")
     a = ap.parse_args()
     run = Path(a.run)
     z = np.load(run / "trajectories.npz")
     meta = json.loads((run / "meta.json").read_text())
-    score = json.loads((run / "score.json").read_text()) if (run / "score.json").exists() else None
     report = json.loads((run / "report.json").read_text()) if (run / "report.json").exists() else {}
+    title = a.title or {"icem": "iCEM MPC", "cem": "CEM MPC"}.get(report.get("sampler"), "MPC")
     parameters = report.get("model_parameters", {})
     physics_label = (f"pen mass x{parameters.get('actor_mass_scale', 1):g}, "
                      f"friction x{parameters.get('actor_friction_scale', 1):g}")
@@ -71,16 +61,8 @@ def main():
     font = ImageFont.truetype(FONT, SIZE // 34) if FONT else ImageFont.load_default()
     small = ImageFont.truetype(FONT, SIZE // 44) if FONT else ImageFont.load_default()
     verdict = ""
-    if score:
-        t = score["trials"][i]
-        verdict = (
-            "numerical gate: PASS"
-            if t["passed"]
-            else "numerical gate: FAIL ("
-            + ", ".join(k for k in GATE_CHECKS if not t.get(k))
-            + ("drop" if t.get("drop") else "")
-            + ")"
-        )
+    if "passed" in report:
+        verdict = "MPC checks: " + ("PASS" if report["passed"] else "FAIL")
     out_dir = run / "videos"
     out_dir.mkdir(parents=True, exist_ok=True)
     for view in a.views:
@@ -103,7 +85,7 @@ def main():
             dr = ImageDraw.Draw(img)
             t = (s + 1) * meta["control_dt"]
             dr.text(
-                (12, 8), f"Sharpa Wave | {a.title} | t={t:5.2f}s | net turns={tr:+.2f}", font=font, fill=(255, 255, 255)
+                (12, 8), f"Sharpa Wave | {title} | t={t:5.2f}s | net turns={tr:+.2f}", font=font, fill=(255, 255, 255)
             )
             dr.text(
                 (12, 8 + SIZE // 28),

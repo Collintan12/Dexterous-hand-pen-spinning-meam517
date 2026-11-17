@@ -1,6 +1,6 @@
-"""Convert a zero-shot run (trajectory.npz from mpc_pen.py) to the evaluate.py layout so sim/render.py can draw it.
+"""Convert an MPC trajectory to the batched replay layout used by sim/render.py.
 
-python zero_shot/export_for_render.py RUN      # writes RUN/trajectories.npz and RUN/meta.json
+python mpc/export_for_render.py RUN      # writes RUN/trajectories.npz and RUN/meta.json
 """
 
 import json

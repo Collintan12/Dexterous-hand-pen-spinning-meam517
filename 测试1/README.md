@@ -45,8 +45,8 @@ cd /home/linyue/Desktop/517new
 nvidia-smi
 source ./env.sh pen
 "$ISAAC_PY" -c 'import torch; print(torch.__version__); print(torch.cuda.is_available()); print(torch.ones(1, device="cuda").sum().item())'
-"$ISAAC_PY" -m unittest discover -s pen/zero_shot -p 'test_*.py' -v
-bash -n run.sh pen/run_continuous.sh pen/run_zero_shot.sh 测试1/run_baseline.sh
+"$ISAAC_PY" -m unittest discover -s pen/mpc -p 'test_*.py' -v
+bash -n run.sh pen/run_mpc.sh 测试1/run_baseline.sh
 ```
 
 如果 CUDA 不可用，记录报错并检查当前终端/容器是否能访问 GPU；不要直接认定电脑显卡坏了。没有可用 GPU 时停止物理测试，不自动重装驱动、不改成 MuJoCo，也不把 CPU 单元测试算成转笔成功。
@@ -69,14 +69,14 @@ bash 测试1/run_baseline.sh --seconds 10 --seed 3 --gpu 0 --dry-run
 
 ### 2. 检查结果与视频
 
-查看 `report.json`，并人工查看 `videos/trial000_seed3_close.mp4`。如果报告存在但渲染失败，保留物理测试结果，单独修复渲染；不能把“渲染失败”误报为“控制失败”。默认视频是仿真时间回放，不能用于证明实时控制。
+2026-11-17 起，默认直接录制 actor 的 Isaac Sim 原生相机。查看 `report.json` 及 `videos/trial000_seed3_isaac_close.mp4`、`videos/trial000_seed3_isaac_top.mp4`，录制信息见 `videos/recording.json`。视频按仿真时间播放，不能证明实时控制。相机或编码异常应单独报告，不能误报为控制验收失败。
 
-必要时重建视频：
+此前历史实验的视频为 MuJoCo 回放，文件名没有 `_isaac_`。以下命令仅用于重建旧回放，不会生成 Isaac 原生录制；需要原生视频时重新运行上述实验入口：
 
 ```bash
 source ./env.sh pen
 # 将 RUN_DIR 换成实际新实验目录；从项目根目录运行
-"$PY" pen/zero_shot/export_for_render.py RUN_DIR
+"$PY" pen/mpc/export_for_render.py RUN_DIR
 "$PY" pen/sim/render.py RUN_DIR --views close top --title "iCEM baseline"
 ```
 
