@@ -30,7 +30,7 @@ if [[ ! "$seed" =~ ^[0-9]+$ || ! "$gpu" =~ ^[0-9]+$ ]]; then
   exit 2
 fi
 out="$test_dir/results/icem-seed${seed}-${seconds}s-$(date +%Y%m%d-%H%M%S-%N)"
-cmd=(bash "$project_root/run.sh" pen continuous "$out" "$gpu"
+cmd=(bash "$project_root/run.sh" mpc "$out" "$gpu"
   --sampler icem --seed "$seed" --seconds "$seconds"
   --knots 4 --population 128 --generations 3
   --noise-beta 2.0 --elite-reuse 0.3 --warm-start shift

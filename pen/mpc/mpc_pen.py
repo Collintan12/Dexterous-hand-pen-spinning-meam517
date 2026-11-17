@@ -34,6 +34,8 @@ p.add_argument("--profile-planner", action="store_true", help="Record host-side 
 p.add_argument("--benchmark-requests", type=int, default=0, help="Planner-only: exit after this many prerecorded requests")
 p.add_argument("--poll-interval", type=float, default=0.1, help="File IPC poll period in seconds")
 p.add_argument("--fast-runtime", action="store_true", help="Query raw contacts and skip unused sensor bookkeeping; physics unchanged")
+p.add_argument("--record-video", action=argparse.BooleanOptionalAction, default=False,
+               help="Record live actor RGB with Isaac Sim cameras (enabled by run.sh)")
 p.add_argument("--verify-fast-queries", action="store_true", help="Compare optimized contacts with reference on every query (slow)")
 # Kit can consume --help on import; task help must work without booting Isaac.
 if "--help" in sys.argv or "-h" in sys.argv:
@@ -42,6 +44,20 @@ if "--help" in sys.argv or "-h" in sys.argv:
 from isaaclab.app import AppLauncher
 AppLauncher.add_app_launcher_args(p)
 a = p.parse_args()
+
+
+def report_uncaught_error(exc_type, exc_value, traceback):
+    # Kit may remain alive after a Python exception. Let the launcher detect failure.
+    try:
+        a.out.mkdir(parents=True, exist_ok=True)
+        (a.out / f"{a.role}_failed.json").write_text(json.dumps({
+            "role": a.role, "error": f"{exc_type.__name__}: {exc_value}",
+        }))
+    finally:
+        sys.__excepthook__(exc_type, exc_value, traceback)
+
+
+sys.excepthook = report_uncaught_error
 for name in ("seconds", "target_rps", "actor_mass_scale", "actor_friction_scale", "model_mass_scale", "model_friction_scale"):
     if not math.isfinite(getattr(a, name)) or getattr(a, name) <= 0:
         p.error(f"--{name.replace('_', '-')} must be finite and positive")
@@ -56,6 +72,14 @@ if a.benchmark_requests < 0 or not math.isfinite(a.poll_interval) or a.poll_inte
 if a.continuous and a.seconds < 2:
     p.error("continuous evaluation requires at least 2 seconds")
 a.headless = True
+if a.role == "actor" and a.record_video:
+    import shutil
+    if shutil.which("ffmpeg") is None:
+        p.error("--record-video requires ffmpeg on PATH")
+    import numpy as np
+    if int(np.__version__.split(".")[0]) >= 2:
+        p.error("Isaac Sim 5.1 cameras require NumPy 1.x; install pen/requirements-isaac.txt into .venv/isaac")
+    a.enable_cameras = True
 app = AppLauncher(a).app
 import numpy as np
 import torch
@@ -75,6 +99,7 @@ cfg.mass_range = (1.0, 1.0)
 cfg.friction_range = (1.0, 1.0)
 cfg.fast_contact_queries = a.fast_runtime
 cfg.verify_contact_queries = a.verify_fast_queries
+cfg.record_video = a.role == "actor" and a.record_video
 env = PenSpinEnv(cfg)
 mass_scale = a.actor_mass_scale if a.role == "actor" else a.model_mass_scale
 friction_scale = a.actor_friction_scale if a.role == "actor" else a.model_friction_scale
@@ -284,6 +309,10 @@ else:
     assert bool(valid[0]), "Actor initial grasp is invalid"
     targets = env.grasp_q.clone()
     ref = state()["pen"][:3].copy()
+    video = None
+    if cfg.record_video:
+        from isaac_video import IsaacVideoRecorder
+        video = IsaacVideoRecorder(env, a.out, a.seed, CONTROL_DT, ref)
     prev, _, _ = heading()
     net = 0.0
     hold = 0
@@ -332,6 +361,8 @@ else:
         )
         for k, v in zip(keys, vals):
             log[k].append(v[0].detach().cpu().numpy().copy())
+        if video is not None:
+            video.capture()
 
     record()
     max_steps = math.ceil(a.seconds / CONTROL_DT)
@@ -409,7 +440,7 @@ else:
         frames=len(log["q"]),
         duration_s=(len(log["q"]) - 1) / 60,
         wall_s=time.time() - started,
-        physics="Original Sharpa USD and PhysX; pen scales recorded in model_parameters; no learned policy; planning time omitted from simulation replay.",
+        physics="Original Sharpa USD and PhysX; pen scales recorded in model_parameters; no learned policy; planning waits omitted from simulation time and video.",
     )
     report["model_parameters"] = dict(
         actor_mass_scale=a.actor_mass_scale, actor_friction_scale=a.actor_friction_scale,
@@ -435,6 +466,8 @@ else:
         note="Actor still pauses for planning; deadline misses reject realtime suitability, passing alone does not prove it.")
     atomic_json(a.out / "prediction_errors.json", prediction_errors)
     atomic_json(a.out / "transitions.json", dict(control_dt=CONTROL_DT, exec_steps=EXEC, knot_steps=K, transitions=transitions))
+    # Finalize MP4 files before the launcher sees finished.json and stops processes.
+    report["video"] = video.close() if video is not None else None
     atomic_json(a.out / "report.json", report)
     atomic_json(a.out / "finished.json", report)
     print(json.dumps(report), flush=True)

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Usage: source ./env.sh cube|pen
+# Usage: source ./env.sh [pen]
 _517_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-_517_task="${1:-cube}"
+_517_task="${1:-pen}"
 case "$_517_task" in
-  cube|pen) ;;
-  *) echo 'Usage: source ./env.sh cube|pen' >&2; return 2 2>/dev/null || exit 2 ;;
+  pen) ;;
+  *) echo 'Usage: source ./env.sh [pen]' >&2; return 2 2>/dev/null || exit 2 ;;
 esac
 source "$_517_root/.venv/$_517_task/bin/activate"
 export PY="$_517_root/.venv/$_517_task/bin/python"

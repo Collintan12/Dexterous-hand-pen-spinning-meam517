@@ -1,4 +1,4 @@
-"""CPU checks: python -m unittest discover -s pen/zero_shot -p 'test_*.py'."""
+"""CPU checks: python -m unittest discover -s pen/mpc -p 'test_*.py'."""
 
 import math
 import unittest
