@@ -241,6 +241,26 @@ class PenSpinEnv(DirectRLEnv):
                 palm += f
         return per, palm
 
+    def finger_normal_vectors(self):
+        """Filtered pen-contact normal vectors on each finger (world frame).
+
+        Isaac Sim 5.1's filtered force matrix contains normal forces. Summing
+        body vectors can cancel contacts within a finger; this is a conservative
+        directional proxy, not a contact-point or friction-cone certificate.
+        This read-only query is opt-in and leaves the original magnitude sums
+        and physics configuration unchanged.
+        """
+        vectors = torch.zeros(self.num_envs, 5, 3, device=self.device)
+        for finger, sensor in self.contact_sensors:
+            if finger < 0:
+                continue
+            if self.cfg.fast_contact_queries:
+                force = sensor.contact_physx_view.get_contact_force_matrix(dt=SIM_DT).reshape(self.num_envs, -1, 3)[:, 0]
+            else:
+                force = sensor.data.force_matrix_w[:, 0, 0, :]
+            vectors[:, finger] += force
+        return vectors
+
     def physx_penetration(self):
         """Deepest PhysX-reported pen-hand contact penetration per env (m, >= 0)."""
         if self.cfg.fast_contact_queries:
