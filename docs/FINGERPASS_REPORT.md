@@ -21,6 +21,7 @@
 10. [没达标的地方与局限](#10-没达标的地方与局限)
 11. [代码结构](#11-代码结构)
 12. [复现命令](#12-复现命令)
+13. [参考文献与资料](#13-参考文献与资料)
 
 ---
 
@@ -297,6 +298,29 @@ v3 是第一个四次传递和回合闭合全部通过定义的回合。它是�
 关节角、关节速度（差分）、关节目标、笔的位置、姿态、轴向、线速度、角速度。v3 的参考是 253 步（4.2 s）。
 回合首尾不完全重合（v3：手指姿势差 0.6 rad，笔的位置差 17 mm，朝向差 18°），
 所以把最后 0.4 s 的关节参考线性过渡到开头，参考就能循环播放。
+
+**参考动作的数据文件**（每版存档的 `rl/` 目录下，NumPy `.npz`）
+
+| 版本 | 文件 | 步数 |
+|---|---|---|
+| v1（不闭合，仅用于验证跟踪方法） | `saved/fingerpass-v1-20261203/rl/ref_v1_round3.npz` | 349（5.8 s） |
+| v2 | `saved/fingerpass-v2-20261203/rl/ref_v2_round1_L0.2.npz` | 355（5.9 s） |
+| v3（推荐策略用的参考） | `saved/fingerpass-v3-20261203/rl/ref_v3_round2_L0.3.npz` | 253（4.2 s） |
+
+每个文件里的数组（T 为步数，60 Hz，位置在环境局部坐标系）：
+
+| 键 | 形状 | 含义 |
+|---|---|---|
+| `q`, `qd` | T×22 | 关节角、关节速度（由关节角差分得到） |
+| `targets` | T×22 | 关节位置目标：规划每 0.1 s 记录一次的目标，线性插值到 60 Hz |
+| `pen_pos`, `pen_quat`, `pen_axis` | T×3, T×4, T×3 | 笔的中心位置、姿态四元数、笔轴单位向量 |
+| `pen_linvel`, `pen_angvel` | T×3 | 笔的线速度、角速度 |
+| `ref_centre` | 3 | 起手时笔的中心（观测和掉笔判定的基准） |
+| `pass_steps` | 4 | 四次传递被确认时的步号 |
+| `source`, `first_step` | — | 来源的规划运行目录、切片起点在原轨迹里的步号 |
+
+文件名里的 `L0.3` 表示切点取在上一次传递确认后 0.3 s，选它是因为这个切点的首尾朝向差最小。
+参考对应的原始规划指令链（每 0.1 s 的请求和回复，可以原样重放）在同一存档的 `mpc_chain_*/` 目录。
 
 ### 7.2 观测、动作
 
@@ -581,3 +605,41 @@ cd pen && FP_TURN_MIN=120 FP_TURN_MAX=225 $ISAAC_PY rl/eval_track.py \
     --checkpoint ../saved/fingerpass-v3-20261203/rl/model_v3c_robust_2497.pt \
     --out ../runs/check --envs 32 --seconds 120
 ```
+
+---
+
+## 13. 参考文献与资料
+
+仓库里有原文、我们对照过的：
+
+1. C. Pinneri, S. Sawant, S. Blaes, J. Achterhold, J. Stückler, M. Rolínek, G. Martius.
+   *Sample-efficient Cross-Entropy Method for Real-time Planning.* CoRL 2020.（`paper/pinneri21a.pdf`）
+   — 规划用的 iCEM：有色噪声采样、精英复用、均值平移热启动。我们是改写，不是原样移植，种群大小固定
+   （PhysX 的并行环境数预先分配）。
+2. X. Liu, H. Cui, X. Feng, H. Wang, L. Yi.
+   *RoboPSer: Reliable and Diverse Robotic Pen Spinning via Guided Model-to-Policy Refinement.*
+   arXiv:2611.41908v2.（`paper/2611.41908v2.pdf`）
+   — “定向的低维修正搜索”和“用短脉冲表示修正”两个思路的来源，对应本报告 5.2 节的定向短推提议。
+   我们只借了思路做了简化版，没有复现该论文的方法。
+
+方法上参考、按通行引用写出的（未在仓库里存原文，引用信息凭记忆，投稿或正式引用前请核对）：
+
+3. J. Schulman, F. Wolski, P. Dhariwal, A. Radford, O. Klimov. *Proximal Policy Optimization Algorithms.*
+   arXiv:1707.06347, 2017. — 策略训练算法。
+4. J. Schulman, P. Moritz, S. Levine, M. Jordan, P. Abbeel.
+   *High-Dimensional Continuous Control Using Generalized Advantage Estimation.* ICLR 2016. — 优势估计（λ = 0.95）。
+5. X. B. Peng, P. Abbeel, S. Levine, M. van de Panne.
+   *DeepMimic: Example-Guided Deep Reinforcement Learning of Physics-Based Character Skills.*
+   ACM Transactions on Graphics (SIGGRAPH) 2018. — 参考状态初始化、跟踪奖励、提前终止。
+6. N. Rudin, D. Hoeller, P. Reist, M. Hutter.
+   *Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning.* CoRL 2021.
+   — 所用 PPO 实现 `rsl_rl`（本项目版本 3.1.2）的出处。
+7. M. Mittal 等. *Orbit: A Unified Simulation Framework for Interactive Robot Learning Environments.*
+   IEEE Robotics and Automation Letters, 2023. — Isaac Lab 的前身和出处；物理引擎为 NVIDIA PhysX。
+
+其他资料：
+
+8. FingerPass 教学视频：bilibili BV1YG411x7fk 第 17 集 — 动作定义的依据（指缝记号 12/23/34，拇指不参与）。
+9. 上游代码库：`github.com/jianglongye/dexterous-astra`（本仓库的 `upstream` 远端）。
+10. 机械手模型：Sharpa Wave 原厂 USD 模型，未做修改。
+
