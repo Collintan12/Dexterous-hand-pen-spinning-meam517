@@ -1,0 +1,354 @@
+{
+ "seconds": 120.0,
+ "envs": 32,
+ "checkpoint": "../runs/rl-track/v3c/model_2497.pt",
+ "reference": "../runs/rl-track/ref_v3_round2_L0.3.npz",
+ "mean_rounds": 27.84375,
+ "min_rounds": 27,
+ "max_rounds": 28,
+ "drop_fraction": 0.0,
+ "per_env": [
+  {
+   "env": 0,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 0,
+   "penetration_mm": 0.85,
+   "fails": [
+    "D3"
+   ]
+  },
+  {
+   "env": 1,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 110,
+   "rounds": 27,
+   "clean_rounds": 0,
+   "penetration_mm": 1.46,
+   "fails": [
+    "D3",
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 2,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 2.19,
+   "fails": []
+  },
+  {
+   "env": 3,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 1.56,
+   "fails": []
+  },
+  {
+   "env": 4,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 1.74,
+   "fails": []
+  },
+  {
+   "env": 5,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 0.95,
+   "fails": []
+  },
+  {
+   "env": 6,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 1.25,
+   "fails": []
+  },
+  {
+   "env": 7,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 1.23,
+   "fails": []
+  },
+  {
+   "env": 8,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 0.75,
+   "fails": []
+  },
+  {
+   "env": 9,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 0,
+   "penetration_mm": 2.07,
+   "fails": [
+    "D2"
+   ]
+  },
+  {
+   "env": 10,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 2.15,
+   "fails": []
+  },
+  {
+   "env": 11,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 0.82,
+   "fails": []
+  },
+  {
+   "env": 12,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 1.31,
+   "fails": []
+  },
+  {
+   "env": 13,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 1.93,
+   "fails": []
+  },
+  {
+   "env": 14,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 2.21,
+   "fails": []
+  },
+  {
+   "env": 15,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 0.88,
+   "fails": []
+  },
+  {
+   "env": 16,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 110,
+   "rounds": 27,
+   "clean_rounds": 26,
+   "penetration_mm": 2.28,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 17,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 0,
+   "penetration_mm": 0.89,
+   "fails": [
+    "D3"
+   ]
+  },
+  {
+   "env": 18,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 110,
+   "rounds": 27,
+   "clean_rounds": 7,
+   "penetration_mm": 1.75,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 19,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 1.96,
+   "fails": []
+  },
+  {
+   "env": 20,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 1.58,
+   "fails": []
+  },
+  {
+   "env": 21,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 110,
+   "rounds": 27,
+   "clean_rounds": 13,
+   "penetration_mm": 0.81,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 22,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 0.75,
+   "fails": []
+  },
+  {
+   "env": 23,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 1.42,
+   "fails": []
+  },
+  {
+   "env": 24,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 1.31,
+   "fails": []
+  },
+  {
+   "env": 25,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 1.5,
+   "fails": []
+  },
+  {
+   "env": 26,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 110,
+   "rounds": 27,
+   "clean_rounds": 11,
+   "penetration_mm": 1.95,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 27,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 0.95,
+   "fails": []
+  },
+  {
+   "env": 28,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 2.64,
+   "fails": []
+  },
+  {
+   "env": 29,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 1.01,
+   "fails": []
+  },
+  {
+   "env": 30,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 113,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 1.94,
+   "fails": []
+  },
+  {
+   "env": 31,
+   "dropped": false,
+   "survived_s": 120.02,
+   "passes": 114,
+   "rounds": 28,
+   "clean_rounds": 28,
+   "penetration_mm": 1.51,
+   "fails": []
+  }
+ ]
+}

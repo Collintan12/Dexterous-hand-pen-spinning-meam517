@@ -1,0 +1,168 @@
+FingerPass (pen-spinning notation, 1=index 2=middle 3=ring 4=pinky; thumb not involved)
+ D1 order     the pen visits the finger gaps 12 -> 23 -> 34 -> 23 -> 12 (one round), nothing skipped
+ D2 half turn each pass turns the pen about half a revolution (120..270 deg) around the finger the two
+              gaps share; outbound passes turn one way, return passes turn back the other way
+ D3 flat      the pen stays roughly in the plane across the fingers (tilt <= 45 deg), it never stands up
+ D4 pivot     the pen stays on the shared finger while it turns (shaft within 25 mm of it, i.e. at most ~1 cm of air) and that
+              finger sits near the pen's middle (within 55 mm of the midpoint)
+              the pen is carried, not thrown: at most 0.15 s per pass without any finger touching it
+ D5 no thumb  the thumb does not touch the pen
+ D6 fluent    a pass takes <= 2.5 s, with <= 1.0 s of standing still and <= 45 deg of turning back
+ D7 clean     no drop, penetration <= 1.5 mm
+ D8 closed    after a round the pen is back at its start heading (within 30 deg)
+== saved/fingerpass-v3-20261203/mpc_chain_r4-seg8-seed2815  24.22 s  dropped=False  penetration=2.55 mm  ['D7-penetration']
+  pass 1 12->23 @12.57s dur 0.97s turn   202 back   1 tilt  25 pivot gap  17.1mm off  40mm idle 0.42s free 0.18s Fmax 13.7N thumb 0  FAIL D4
+  pass 2 23->34 @13.38s dur 0.82s turn   172 back   3 tilt  33 pivot gap  17.2mm off  28mm idle 0.18s free 0.00s Fmax  9.6N thumb 0  OK
+  pass 3 34->23 @15.28s dur 1.90s turn   182 back  21 tilt  28 pivot gap  14.2mm off  29mm idle 0.60s free 0.02s Fmax 14.2N thumb 0  OK
+  pass 4 23->12 @17.52s dur 2.23s turn   165 back  27 tilt  34 pivot gap  22.2mm off  37mm idle 0.88s free 0.10s Fmax 15.3N thumb 0  OK
+  pass 5 12->23 @18.85s dur 1.33s turn   181 back  36 tilt  39 pivot gap  15.3mm off  24mm idle 0.27s free 0.12s Fmax 11.8N thumb 0  OK
+  pass 6 23->34 @19.68s dur 0.83s turn   144 back   5 tilt  25 pivot gap  14.7mm off  29mm idle 0.12s free 0.03s Fmax  9.6N thumb 0  OK
+  pass 7 34->23 @20.65s dur 0.97s turn   159 back  21 tilt  19 pivot gap  13.7mm off  31mm idle 0.25s free 0.05s Fmax  7.2N thumb 0  OK
+  pass 8 23->12 @21.67s dur 1.02s turn   181 back  21 tilt  42 pivot gap  20.0mm off  15mm idle 0.15s free 0.08s Fmax 11.4N thumb 0  OK
+  round 1 ends 17.52 s, heading closure 28.0 deg: FAIL D4
+  round 2 ends 21.67 s, heading closure 15.0 deg: OK
+  completed rounds 2, clean rounds 0; slots/0.1s 1111111x11112x121xxxx1xxxxxxx20x100001xx010xxx101xx0101111102222222xx222x22200000x30333x00023233x30x222222xxx2220xx1011113000222222x03333333x0333333322x222203x322xxxxxxx0x00xx1111x000x2000222203333333302220222222022x1111111111xx022000000xxx2x2
+== saved/fingerpass-v3-20261203/rl/eval_120s_32envs/env00  120.02 s  dropped=False  penetration=1.06 mm  []
+  pass 1 12->23 @ 0.72s dur 0.72s turn   179 back   3 tilt  40 pivot gap  14.4mm off  21mm idle 0.05s free 0.05s Fmax  8.7N thumb 0  OK
+  pass 2 23->34 @ 1.85s dur 1.13s turn   173 back   9 tilt  25 pivot gap  14.1mm off  15mm idle 0.23s free 0.05s Fmax  6.0N thumb 0  OK
+  pass 3 34->23 @ 2.70s dur 0.85s turn   174 back   7 tilt  19 pivot gap  14.1mm off  22mm idle 0.28s free 0.02s Fmax  7.7N thumb 0  OK
+  pass 4 23->12 @ 3.87s dur 1.17s turn   162 back  39 tilt  40 pivot gap  14.6mm off  11mm idle 0.15s free 0.00s Fmax  9.7N thumb 0  OK
+  pass 5 12->23 @ 5.23s dur 1.37s turn   199 back  16 tilt  38 pivot gap  14.6mm off  32mm idle 0.43s free 0.02s Fmax  7.0N thumb 0  OK
+  pass 6 23->34 @ 6.07s dur 0.83s turn   144 back   2 tilt  27 pivot gap  14.2mm off  23mm idle 0.23s free 0.00s Fmax  5.9N thumb 0  OK
+  pass 7 34->23 @ 6.90s dur 0.83s turn   180 back   5 tilt  20 pivot gap  14.1mm off  23mm idle 0.27s free 0.00s Fmax 16.6N thumb 0  OK
+  pass 8 23->12 @ 8.07s dur 1.17s turn   160 back  39 tilt  44 pivot gap  15.2mm off  13mm idle 0.17s free 0.02s Fmax  6.7N thumb 0  OK
+  pass 9 12->23 @ 9.12s dur 1.05s turn   163 back  15 tilt  36 pivot gap  14.4mm off  32mm idle 0.32s free 0.00s Fmax  7.0N thumb 0  OK
+  pass 10 23->34 @10.25s dur 1.13s turn   169 back   3 tilt  26 pivot gap  14.6mm off  22mm idle 0.35s free 0.05s Fmax 13.2N thumb 0  OK
+  pass 11 34->23 @11.10s dur 0.85s turn   173 back   7 tilt  19 pivot gap  14.1mm off  24mm idle 0.27s free 0.02s Fmax  4.7N thumb 0  OK
+  pass 12 23->12 @12.27s dur 1.17s turn   162 back  40 tilt  42 pivot gap  14.9mm off  12mm idle 0.13s free 0.02s Fmax  6.2N thumb 0  OK
+  pass 13 12->23 @13.32s dur 1.05s turn   167 back  16 tilt  38 pivot gap  14.6mm off  32mm idle 0.32s free 0.00s Fmax  7.7N thumb 0  OK
+  pass 14 23->34 @14.47s dur 1.15s turn   175 back   1 tilt  30 pivot gap  14.6mm off  22mm idle 0.37s free 0.02s Fmax  6.2N thumb 0  OK
+  pass 15 34->23 @15.30s dur 0.83s turn   181 back   5 tilt  19 pivot gap  14.1mm off  25mm idle 0.28s free 0.02s Fmax  5.7N thumb 0  OK
+  pass 16 23->12 @16.47s dur 1.17s turn   160 back  41 tilt  42 pivot gap  14.7mm off  12mm idle 0.10s free 0.05s Fmax  6.7N thumb 0  OK
+  pass 17 12->23 @17.52s dur 1.05s turn   165 back  17 tilt  37 pivot gap  14.6mm off  32mm idle 0.25s free 0.02s Fmax  6.5N thumb 0  OK
+  pass 18 23->34 @18.65s dur 1.13s turn   168 back   2 tilt  24 pivot gap  14.4mm off  22mm idle 0.35s free 0.02s Fmax  8.4N thumb 0  OK
+  pass 19 34->23 @19.50s dur 0.85s turn   173 back   7 tilt  19 pivot gap  14.1mm off  21mm idle 0.28s free 0.03s Fmax  7.9N thumb 0  OK
+  pass 20 23->12 @20.67s dur 1.17s turn   161 back  38 tilt  42 pivot gap  14.7mm off  12mm idle 0.15s free 0.02s Fmax  6.5N thumb 0  OK
+  pass 21 12->23 @21.72s dur 1.05s turn   165 back  16 tilt  38 pivot gap  14.6mm off  31mm idle 0.25s free 0.03s Fmax  6.8N thumb 0  OK
+  pass 22 23->34 @22.87s dur 1.15s turn   176 back   2 tilt  24 pivot gap  14.0mm off  21mm idle 0.33s free 0.07s Fmax  8.8N thumb 0  OK
+  pass 23 34->23 @23.72s dur 0.85s turn   182 back   5 tilt  20 pivot gap  14.1mm off  24mm idle 0.30s free 0.00s Fmax 10.5N thumb 0  OK
+  pass 24 23->12 @24.87s dur 1.15s turn   161 back  39 tilt  42 pivot gap  14.8mm off  12mm idle 0.13s free 0.00s Fmax  9.2N thumb 0  OK
+  pass 25 12->23 @25.92s dur 1.05s turn   167 back  16 tilt  38 pivot gap  14.6mm off  31mm idle 0.32s free 0.03s Fmax  7.5N thumb 0  OK
+  pass 26 23->34 @27.07s dur 1.15s turn   177 back   2 tilt  27 pivot gap  14.1mm off  21mm idle 0.37s free 0.03s Fmax 12.7N thumb 0  OK
+  pass 27 34->23 @27.90s dur 0.83s turn   182 back   3 tilt  18 pivot gap  14.1mm off  22mm idle 0.27s free 0.02s Fmax  8.1N thumb 0  OK
+  pass 28 23->12 @29.07s dur 1.17s turn   161 back  40 tilt  42 pivot gap  15.1mm off  12mm idle 0.15s free 0.05s Fmax 13.1N thumb 0  OK
+  pass 29 12->23 @30.12s dur 1.05s turn   167 back  14 tilt  37 pivot gap  14.7mm off  31mm idle 0.25s free 0.03s Fmax  8.1N thumb 0  OK
+  pass 30 23->34 @31.25s dur 1.13s turn   168 back   2 tilt  29 pivot gap  14.1mm off  22mm idle 0.28s free 0.05s Fmax 10.1N thumb 0  OK
+  pass 31 34->23 @32.10s dur 0.85s turn   173 back   8 tilt  18 pivot gap  14.1mm off  20mm idle 0.28s free 0.00s Fmax 10.8N thumb 0  OK
+  pass 32 23->12 @33.27s dur 1.17s turn   159 back  40 tilt  41 pivot gap  14.6mm off  11mm idle 0.10s free 0.02s Fmax  7.6N thumb 0  OK
+  pass 33 12->23 @34.32s dur 1.05s turn   165 back  19 tilt  39 pivot gap  14.6mm off  31mm idle 0.22s free 0.02s Fmax  7.3N thumb 0  OK
+  pass 34 23->34 @35.45s dur 1.13s turn   168 back   2 tilt  27 pivot gap  14.4mm off  22mm idle 0.32s free 0.03s Fmax  7.3N thumb 0  OK
+  pass 35 34->23 @36.30s dur 0.85s turn   173 back   7 tilt  20 pivot gap  14.1mm off  20mm idle 0.28s free 0.00s Fmax 10.7N thumb 0  OK
+  pass 36 23->12 @37.47s dur 1.17s turn   163 back  39 tilt  42 pivot gap  14.7mm off  12mm idle 0.17s free 0.00s Fmax  6.7N thumb 0  OK
+  pass 37 12->23 @38.52s dur 1.05s turn   167 back  16 tilt  39 pivot gap  14.6mm off  33mm idle 0.28s free 0.00s Fmax  7.6N thumb 0  OK
+  pass 38 23->34 @39.67s dur 1.15s turn   176 back   2 tilt  28 pivot gap  14.1mm off  22mm idle 0.30s free 0.05s Fmax  6.9N thumb 0  OK
+  pass 39 34->23 @40.50s dur 0.83s turn   181 back   3 tilt  18 pivot gap  14.1mm off  21mm idle 0.27s free 0.00s Fmax 10.8N thumb 0  OK
+  pass 40 23->12 @41.67s dur 1.17s turn   161 back  39 tilt  41 pivot gap  14.6mm off  10mm idle 0.17s free 0.00s Fmax  8.3N thumb 0  OK
+  pass 41 12->23 @42.72s dur 1.05s turn   166 back  17 tilt  38 pivot gap  14.6mm off  31mm idle 0.25s free 0.00s Fmax  7.5N thumb 0  OK
+  pass 42 23->34 @43.85s dur 1.13s turn   168 back   3 tilt  27 pivot gap  14.3mm off  22mm idle 0.35s free 0.05s Fmax  6.1N thumb 0  OK
+  pass 43 34->23 @44.70s dur 0.85s turn   173 back   7 tilt  19 pivot gap  14.1mm off  22mm idle 0.28s free 0.02s Fmax  4.8N thumb 0  OK
+  pass 44 23->12 @45.87s dur 1.17s turn   162 back  39 tilt  42 pivot gap  15.0mm off  13mm idle 0.12s free 0.00s Fmax  8.5N thumb 0  OK
+  pass 45 12->23 @47.02s dur 1.15s turn   170 back  15 tilt  38 pivot gap  14.8mm off  31mm idle 0.37s free 0.02s Fmax  8.1N thumb 0  OK
+  pass 46 23->34 @48.05s dur 1.03s turn   166 back   2 tilt  25 pivot gap  14.6mm off  20mm idle 0.28s free 0.03s Fmax  6.8N thumb 0  OK
+  pass 47 34->23 @48.90s dur 0.85s turn   174 back   7 tilt  19 pivot gap  14.1mm off  20mm idle 0.30s free 0.02s Fmax  5.7N thumb 0  OK
+  pass 48 23->12 @50.07s dur 1.17s turn   162 back  39 tilt  42 pivot gap  15.1mm off  12mm idle 0.17s free 0.02s Fmax  7.5N thumb 0  OK
+  pass 49 12->23 @51.12s dur 1.05s turn   166 back  15 tilt  38 pivot gap  14.6mm off  31mm idle 0.32s free 0.00s Fmax  5.1N thumb 0  OK
+  pass 50 23->34 @52.27s dur 1.15s turn   177 back   1 tilt  25 pivot gap  14.6mm off  22mm idle 0.30s free 0.02s Fmax  7.0N thumb 0  OK
+  pass 51 34->23 @53.10s dur 0.83s turn   181 back   4 tilt  18 pivot gap  14.1mm off  20mm idle 0.28s free 0.02s Fmax  7.3N thumb 0  OK
+  pass 52 23->12 @54.27s dur 1.17s turn   161 back  38 tilt  41 pivot gap  14.9mm off  12mm idle 0.17s free 0.00s Fmax  9.7N thumb 0  OK
+  pass 53 12->23 @55.32s dur 1.05s turn   167 back  16 tilt  39 pivot gap  14.6mm off  32mm idle 0.30s free 0.00s Fmax  7.9N thumb 0  OK
+  pass 54 23->34 @56.47s dur 1.15s turn   175 back   2 tilt  25 pivot gap  14.5mm off  24mm idle 0.37s free 0.02s Fmax  6.3N thumb 0  OK
+  pass 55 34->23 @57.30s dur 0.83s turn   181 back   4 tilt  19 pivot gap  14.1mm off  24mm idle 0.28s free 0.02s Fmax  6.3N thumb 0  OK
+  pass 56 23->12 @58.47s dur 1.17s turn   161 back  38 tilt  42 pivot gap  14.8mm off  12mm idle 0.17s free 0.00s Fmax  6.7N thumb 0  OK
+  pass 57 12->23 @59.52s dur 1.05s turn   167 back  16 tilt  38 pivot gap  14.6mm off  33mm idle 0.27s free 0.02s Fmax  6.3N thumb 0  OK
+  pass 58 23->34 @60.65s dur 1.13s turn   168 back   2 tilt  25 pivot gap  14.1mm off  23mm idle 0.27s free 0.03s Fmax  7.1N thumb 0  OK
+  pass 59 34->23 @61.70s dur 1.05s turn   144 back  30 tilt  19 pivot gap  14.1mm off  23mm idle 0.27s free 0.00s Fmax 10.6N thumb 0  OK
+  pass 60 23->12 @62.67s dur 0.97s turn   190 back  10 tilt  41 pivot gap  14.7mm off  13mm idle 0.15s free 0.02s Fmax  6.4N thumb 0  OK
+  pass 61 12->23 @64.03s dur 1.37s turn   197 back  16 tilt  38 pivot gap  14.6mm off  32mm idle 0.45s free 0.02s Fmax  6.7N thumb 0  OK
+  pass 62 23->34 @64.87s dur 0.83s turn   145 back   2 tilt  24 pivot gap  14.1mm off  19mm idle 0.22s free 0.00s Fmax  6.6N thumb 0  OK
+  pass 63 34->23 @65.70s dur 0.83s turn   181 back   3 tilt  20 pivot gap  14.1mm off  20mm idle 0.28s free 0.02s Fmax  7.3N thumb 0  OK
+  pass 64 23->12 @66.87s dur 1.17s turn   161 back  41 tilt  43 pivot gap  15.5mm off  12mm idle 0.13s free 0.03s Fmax  6.3N thumb 0  OK
+  pass 65 12->23 @68.23s dur 1.37s turn   195 back  16 tilt  39 pivot gap  14.6mm off  32mm idle 0.53s free 0.02s Fmax  6.5N thumb 0  OK
+  pass 66 23->34 @69.07s dur 0.83s turn   148 back   1 tilt  25 pivot gap  14.7mm off  23mm idle 0.18s free 0.02s Fmax  7.9N thumb 0  OK
+  pass 67 34->23 @69.90s dur 0.83s turn   180 back   4 tilt  19 pivot gap  14.1mm off  23mm idle 0.28s free 0.02s Fmax  6.3N thumb 0  OK
+  pass 68 23->12 @71.07s dur 1.17s turn   162 back  40 tilt  41 pivot gap  14.8mm off  12mm idle 0.17s free 0.00s Fmax  6.4N thumb 0  OK
+  pass 69 12->23 @72.43s dur 1.37s turn   198 back  16 tilt  39 pivot gap  14.6mm off  32mm idle 0.40s free 0.02s Fmax  7.3N thumb 0  OK
+  pass 70 23->34 @73.27s dur 0.83s turn   144 back   2 tilt  27 pivot gap  14.7mm off  19mm idle 0.18s free 0.02s Fmax  6.6N thumb 0  OK
+  pass 71 34->23 @74.10s dur 0.83s turn   179 back   4 tilt  19 pivot gap  14.1mm off  21mm idle 0.30s free 0.02s Fmax  8.8N thumb 0  OK
+  pass 72 23->12 @75.25s dur 1.15s turn   161 back  40 tilt  41 pivot gap  14.6mm off  12mm idle 0.17s free 0.02s Fmax  6.6N thumb 0  OK
+  pass 73 12->23 @76.32s dur 1.07s turn   165 back  17 tilt  38 pivot gap  14.6mm off  31mm idle 0.23s free 0.00s Fmax  6.2N thumb 0  OK
+  pass 74 23->34 @77.47s dur 1.15s turn   176 back   2 tilt  22 pivot gap  14.3mm off  23mm idle 0.33s free 0.03s Fmax  7.3N thumb 0  OK
+  pass 75 34->23 @78.50s dur 1.03s turn   150 back  31 tilt  20 pivot gap  14.1mm off  23mm idle 0.27s free 0.00s Fmax 10.1N thumb 0  OK
+  pass 76 23->12 @79.47s dur 0.97s turn   191 back  10 tilt  43 pivot gap  15.6mm off  13mm idle 0.13s free 0.03s Fmax  6.2N thumb 0  OK
+  pass 77 12->23 @80.52s dur 1.05s turn   166 back  15 tilt  39 pivot gap  14.6mm off  33mm idle 0.30s free 0.00s Fmax  6.8N thumb 0  OK
+  pass 78 23->34 @81.65s dur 1.13s turn   168 back   1 tilt  28 pivot gap  14.1mm off  23mm idle 0.37s free 0.03s Fmax  6.8N thumb 0  OK
+  pass 79 34->23 @82.50s dur 0.85s turn   174 back   8 tilt  19 pivot gap  14.1mm off  24mm idle 0.28s free 0.00s Fmax 10.4N thumb 0  OK
+  pass 80 23->12 @83.67s dur 1.17s turn   161 back  39 tilt  41 pivot gap  14.8mm off  12mm idle 0.10s free 0.02s Fmax  7.8N thumb 0  OK
+  pass 81 12->23 @85.03s dur 1.37s turn   197 back  15 tilt  39 pivot gap  14.6mm off  33mm idle 0.48s free 0.03s Fmax  5.7N thumb 0  OK
+  pass 82 23->34 @85.87s dur 0.83s turn   145 back   3 tilt  26 pivot gap  14.4mm off  21mm idle 0.18s free 0.00s Fmax  7.3N thumb 0  OK
+  pass 83 34->23 @86.70s dur 0.83s turn   181 back   2 tilt  17 pivot gap  14.1mm off  23mm idle 0.30s free 0.03s Fmax  4.5N thumb 0  OK
+  pass 84 23->12 @87.87s dur 1.17s turn   161 back  40 tilt  42 pivot gap  14.7mm off  11mm idle 0.12s free 0.02s Fmax  6.1N thumb 0  OK
+  pass 85 12->23 @88.92s dur 1.05s turn   165 back  16 tilt  38 pivot gap  14.6mm off  32mm idle 0.33s free 0.00s Fmax  6.2N thumb 0  OK
+  pass 86 23->34 @90.07s dur 1.15s turn   177 back   2 tilt  25 pivot gap  14.5mm off  21mm idle 0.30s free 0.05s Fmax  9.1N thumb 0  OK
+  pass 87 34->23 @90.90s dur 0.83s turn   181 back   3 tilt  18 pivot gap  14.0mm off  20mm idle 0.28s free 0.02s Fmax  7.6N thumb 0  OK
+  pass 88 23->12 @92.07s dur 1.17s turn   163 back  41 tilt  42 pivot gap  15.0mm off  12mm idle 0.13s free 0.00s Fmax  9.5N thumb 0  OK
+  pass 89 12->23 @93.43s dur 1.37s turn   198 back  15 tilt  38 pivot gap  14.6mm off  31mm idle 0.40s free 0.02s Fmax  9.2N thumb 0  OK
+  pass 90 23->34 @94.25s dur 0.82s turn   137 back   1 tilt  26 pivot gap  14.6mm off  13mm idle 0.20s free 0.00s Fmax  6.4N thumb 0  OK
+  pass 91 34->23 @95.10s dur 0.85s turn   173 back   8 tilt  19 pivot gap  14.1mm off  24mm idle 0.28s free 0.02s Fmax  5.2N thumb 0  OK
+  pass 92 23->12 @96.27s dur 1.17s turn   160 back  39 tilt  41 pivot gap  14.6mm off  14mm idle 0.12s free 0.00s Fmax  7.0N thumb 0  OK
+  pass 93 12->23 @97.63s dur 1.37s turn   194 back  17 tilt  38 pivot gap  14.6mm off  33mm idle 0.38s free 0.03s Fmax  7.0N thumb 0  OK
+  pass 94 23->34 @98.45s dur 0.82s turn   140 back   1 tilt  25 pivot gap  14.3mm off  14mm idle 0.20s free 0.02s Fmax  7.3N thumb 0  OK
+  pass 95 34->23 @99.30s dur 0.85s turn   173 back   8 tilt  18 pivot gap  14.1mm off  20mm idle 0.28s free 0.02s Fmax 10.5N thumb 0  OK
+  pass 96 23->12 @100.47s dur 1.17s turn   160 back  40 tilt  42 pivot gap  14.8mm off  13mm idle 0.12s free 0.00s Fmax  6.7N thumb 0  OK
+  pass 97 12->23 @101.52s dur 1.05s turn   165 back  17 tilt  38 pivot gap  14.6mm off  32mm idle 0.28s free 0.00s Fmax  7.6N thumb 0  OK
+  pass 98 23->34 @102.67s dur 1.15s turn   175 back   1 tilt  22 pivot gap  14.2mm off  22mm idle 0.25s free 0.03s Fmax 10.8N thumb 0  OK
+  pass 99 34->23 @103.70s dur 1.03s turn   151 back  30 tilt  18 pivot gap  14.1mm off  25mm idle 0.30s free 0.00s Fmax  9.5N thumb 0  OK
+  pass 100 23->12 @104.67s dur 0.97s turn   191 back  11 tilt  43 pivot gap  15.8mm off  12mm idle 0.12s free 0.05s Fmax  6.3N thumb 0  OK
+  pass 101 12->23 @105.72s dur 1.05s turn   167 back  13 tilt  38 pivot gap  14.6mm off  32mm idle 0.25s free 0.00s Fmax  7.8N thumb 0  OK
+  pass 102 23->34 @106.87s dur 1.15s turn   176 back   2 tilt  27 pivot gap  14.4mm off  22mm idle 0.33s free 0.02s Fmax  7.4N thumb 0  OK
+  pass 103 34->23 @107.70s dur 0.83s turn   181 back   3 tilt  18 pivot gap  14.1mm off  20mm idle 0.30s free 0.02s Fmax  7.4N thumb 0  OK
+  pass 104 23->12 @108.87s dur 1.17s turn   161 back  38 tilt  42 pivot gap  14.9mm off  13mm idle 0.17s free 0.05s Fmax  8.4N thumb 0  OK
+  pass 105 12->23 @109.92s dur 1.05s turn   167 back  16 tilt  38 pivot gap  14.6mm off  32mm idle 0.32s free 0.02s Fmax  7.9N thumb 0  OK
+  pass 106 23->34 @111.07s dur 1.15s turn   175 back   2 tilt  26 pivot gap  14.0mm off  23mm idle 0.25s free 0.02s Fmax 13.9N thumb 0  OK
+  pass 107 34->23 @111.90s dur 0.83s turn   182 back   4 tilt  18 pivot gap  14.0mm off  20mm idle 0.30s free 0.00s Fmax 11.9N thumb 0  OK
+  pass 108 23->12 @113.07s dur 1.17s turn   159 back  40 tilt  42 pivot gap  15.1mm off  13mm idle 0.15s free 0.03s Fmax  9.3N thumb 0  OK
+  pass 109 12->23 @114.43s dur 1.37s turn   195 back  15 tilt  38 pivot gap  14.5mm off  34mm idle 0.45s free 0.03s Fmax  6.2N thumb 0  OK
+  pass 110 23->34 @115.25s dur 0.82s turn   138 back   1 tilt  26 pivot gap  14.6mm off  14mm idle 0.20s free 0.02s Fmax  6.5N thumb 0  OK
+  pass 111 34->23 @116.10s dur 0.85s turn   173 back   8 tilt  19 pivot gap  14.1mm off  23mm idle 0.25s free 0.02s Fmax  6.4N thumb 0  OK
+  pass 112 23->12 @117.27s dur 1.17s turn   160 back  39 tilt  42 pivot gap  14.6mm off  12mm idle 0.15s free 0.03s Fmax 11.8N thumb 0  OK
+  pass 113 12->23 @118.63s dur 1.37s turn   195 back  17 tilt  38 pivot gap  14.5mm off  31mm idle 0.40s free 0.05s Fmax  7.5N thumb 0  OK
+  pass 114 23->34 @119.45s dur 0.82s turn   138 back   1 tilt  29 pivot gap  14.6mm off  13mm idle 0.17s free 0.02s Fmax  6.8N thumb 0  OK
+  round 1 ends 3.87 s, heading closure 16.0 deg: OK
+  round 2 ends 8.07 s, heading closure 3.0 deg: OK
+  round 3 ends 12.27 s, heading closure 3.0 deg: OK
+  round 4 ends 16.47 s, heading closure 2.0 deg: OK
+  round 5 ends 20.67 s, heading closure 0.0 deg: OK
+  round 6 ends 24.87 s, heading closure 2.0 deg: OK
+  round 7 ends 29.07 s, heading closure 0.0 deg: OK
+  round 8 ends 33.27 s, heading closure 3.0 deg: OK
+  round 9 ends 37.47 s, heading closure 3.0 deg: OK
+  round 10 ends 41.67 s, heading closure 2.0 deg: OK
+  round 11 ends 45.87 s, heading closure 2.0 deg: OK
+  round 12 ends 50.07 s, heading closure 0.0 deg: OK
+  round 13 ends 54.27 s, heading closure 1.0 deg: OK
+  round 14 ends 58.47 s, heading closure 0.0 deg: OK
+  round 15 ends 62.67 s, heading closure 1.0 deg: OK
+  round 16 ends 66.87 s, heading closure 1.0 deg: OK
+  round 17 ends 71.07 s, heading closure 0.0 deg: OK
+  round 18 ends 75.25 s, heading closure 1.0 deg: OK
+  round 19 ends 79.47 s, heading closure 0.0 deg: OK
+  round 20 ends 83.67 s, heading closure 1.0 deg: OK
+  round 21 ends 87.87 s, heading closure 1.0 deg: OK
+  round 22 ends 92.07 s, heading closure 1.0 deg: OK
+  round 23 ends 96.27 s, heading closure 2.0 deg: OK
+  round 24 ends 100.47 s, heading closure 0.0 deg: OK
+  round 25 ends 104.67 s, heading closure 2.0 deg: OK
+  round 26 ends 108.87 s, heading closure 1.0 deg: OK
+  round 27 ends 113.07 s, heading closure 1.0 deg: OK
+  round 28 ends 117.27 s, heading closure 0.0 deg: OK
+  completed rounds 28, clean rounds 28; slots/0.1s 1x000x22xx2222033033003x3222022222222x11111xx00x200x222203303333303222022220022x11111xx00x220x222203303303303222022220222x11111xx00x220x222200303330303222222220222x11111xx00x220x2222033033003x3222222220222x11111xx00x220x2222033033333x3222022220222x11111xx00x220x2222033033003x3222222220222x11111xx00x220x2222003033303x3222222222222x11111x000x220x222203303303303222022222222x11111xx00x220x222200303303303222222222222x11111xx00x220x222203303330303222022220222x11111xx00x2222222203303300303222022220202x11111xx00x220x2222033033003x3222022222222x11111xx00x220x222203303303303222222220202x11111xx00x220x222203303300303222022220222x11111xx00x200x2222033033003x3222222220222x11111xx00x200x222203303303303222022222222x11111xx00x200x2222033033303x3222022220222x11111xx00x220x222203303303303222022220222x11111xx00x220x2222033033303x3222222220022x11111xx00x200x2222033033003x3222222222222x11111xx00x220x2222033033303x3222022220222x11111xx00x2002222203303330303222022222222x11111xx00x200x222203303303303222022220202x11111xx00x220x2222033033303x3222022220222x11111xx00x220x2222033033003x3222022222222x11111xx00x220x2222033033003x3222222222222x11111xx00x200x2222033033303x3222022220022x11111xx00x200x222203303300303
