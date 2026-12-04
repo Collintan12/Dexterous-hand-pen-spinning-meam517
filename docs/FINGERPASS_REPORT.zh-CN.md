@@ -661,6 +661,10 @@ cd pen && FP_TURN_MIN=120 FP_TURN_MAX=225 $ISAAC_PY rl/eval_track.py \
 其他资料：
 
 8. FingerPass 教学视频：bilibili BV1YG411x7fk 第 17 集 — 动作定义的依据（指缝记号 12/23/34，拇指不参与）。
-9. 上游代码库：`github.com/jianglongye/dexterous-astra`（本仓库的 `upstream` 远端）。
+9. J. Ye. *Dexterous Astra*（代码），`github.com/jianglongye/dexterous-astra`。— 本项目的起点。
+   按 `git blame` 统计，本仓库约 4900 行代码里仍有约 630 行来自它：仿真场景 `pen/sim/pen_env.py` 的大部分、
+   `pen/sim/spec.py` 里的常量，以及 `pen/mpc/mpc_pen.py` 里关键帧采样规划器的骨架。
+   FingerPass 特有的全部内容（定义和检查器、指缝跟踪、打分项、分段拼接、强化学习跟踪环境、训练、评测、策略、结果）
+   都是在本项目里完成的。
 10. 机械手模型：Sharpa Wave 原厂 USD 模型，未做修改。
 

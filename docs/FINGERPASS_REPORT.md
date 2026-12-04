@@ -695,5 +695,9 @@ from memory; please verify them before formal use):
 Other resources:
 
 8. FingerPass tutorial video: bilibili BV1YG411x7fk, part 17 — basis of the motion definition (gap notation 12/23/34, thumb not involved).
-9. Upstream code base: `github.com/jianglongye/dexterous-astra` (the `upstream` remote of this repository).
+9. J. Ye. *Dexterous Astra* (code), `github.com/jianglongye/dexterous-astra`. — the starting point of this project.
+   By `git blame`, about 630 of the roughly 4,900 lines of code here still come from it: most of the simulation scene
+   `pen/sim/pen_env.py`, the constants in `pen/sim/spec.py`, and the skeleton of the sampled keyframe planner in
+   `pen/mpc/mpc_pen.py`. Everything specific to FingerPass (definition and checker, gap tracking, cost terms, stitching,
+   the RL tracking environment, training, evaluation, policies, results) was developed in this project.
 10. Hand model: original Sharpa Wave USD model, unmodified.

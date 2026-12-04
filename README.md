@@ -164,12 +164,26 @@ saved/fingerpass-v2-20261203/        v2: the most stable looping policy (rl/mode
 | PPO observations, actions, reward function, hyperparameters | [Section 7](docs/FINGERPASS_REPORT.md#7-where-the-closed-loop-policy-comes-from-ppo-tracking-the-reference) |
 | How it was debugged step by step (including dead ends) | [Section 8](docs/FINGERPASS_REPORT.md#8-debugging-log-where-each-step-got-stuck-and-how-it-was-solved) |
 
+## Origin and acknowledgements
+
+The FingerPass work in this repository — the motion definition and its automatic checker, gap tracking, the
+FingerPass cost terms, segment stitching, the reference-tracking RL environment, training and evaluation, all policies
+and all results — was developed in this project.
+
+The project started from the pen-spinning part of **Dexterous Astra** by Jianglong Ye
+([github.com/jianglongye/dexterous-astra](https://github.com/jianglongye/dexterous-astra)), and a part of that code is
+still in use: by `git blame`, about 630 of the roughly 4,900 lines of code here come from it — most of the simulation
+scene `pen/sim/pen_env.py` (hand and pen setup, contact queries), the constants in `pen/sim/spec.py`, and the skeleton
+of the sampled keyframe planner in `pen/mpc/mpc_pen.py`. Its two original commits are kept in the git history.
+The hand model is the original Sharpa Wave model from Sharpa Robotics.
+
 ## References
 
 - C. Pinneri et al. *Sample-efficient Cross-Entropy Method for Real-time Planning.* CoRL 2020. (iCEM)
 - X. Liu et al. *RoboPSer: Reliable and Diverse Robotic Pen Spinning via Guided Model-to-Policy Refinement.* arXiv:2611.41908.
 - J. Schulman et al. *Proximal Policy Optimization Algorithms.* 2017.
 - X. B. Peng et al. *DeepMimic.* SIGGRAPH 2018. (reference state initialisation, tracking reward, early termination)
+- J. Ye. *Dexterous Astra* (code), github.com/jianglongye/dexterous-astra. (starting point of the simulation scene and planner skeleton)
 - Simulation: NVIDIA Isaac Lab / PhysX; PPO implementation: `rsl_rl`; hand: original Sharpa Wave model.
 
 The complete list is in [section 13 of the report](docs/FINGERPASS_REPORT.md#13-references-and-resources).

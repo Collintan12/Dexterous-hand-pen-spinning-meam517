@@ -160,12 +160,24 @@ saved/fingerpass-v2-20261203/        v2：最稳的循环策略（rl/model_1499.
 | PPO 的观测、动作、奖励函数、超参数 | [第 7 节](docs/FINGERPASS_REPORT.zh-CN.md#7-闭环策略怎么来的ppo-跟踪参考动作) |
 | 一步步怎么调通的（含走错的路） | [第 8 节](docs/FINGERPASS_REPORT.zh-CN.md#8-调试过程每一步卡在哪怎么解决的) |
 
+## 来源与致谢
+
+本仓库里的 FingerPass 工作，包括动作定义和自动检查器、指缝跟踪、FingerPass 的打分项、分段拼接、
+跟踪参考动作的强化学习环境、训练和评测，以及全部策略和结果，都是在本项目里完成的。
+
+项目起步于 Jianglong Ye 的 **Dexterous Astra**
+（[github.com/jianglongye/dexterous-astra](https://github.com/jianglongye/dexterous-astra)）中的转笔部分，其中一部分代码仍在使用：
+按 `git blame` 统计，本仓库约 4900 行代码里有约 630 行来自它，主要是仿真场景 `pen/sim/pen_env.py`
+（手和笔的搭建、接触查询）的大部分、`pen/sim/spec.py` 里的常量，以及 `pen/mpc/mpc_pen.py` 里关键帧采样规划器的骨架。
+它最初的两个提交保留在 git 历史里。机械手模型是 Sharpa Robotics 的 Sharpa Wave 原厂模型。
+
 ## 参考
 
 - C. Pinneri et al. *Sample-efficient Cross-Entropy Method for Real-time Planning.* CoRL 2020.（iCEM）
 - X. Liu et al. *RoboPSer: Reliable and Diverse Robotic Pen Spinning via Guided Model-to-Policy Refinement.* arXiv:2611.41908.
 - J. Schulman et al. *Proximal Policy Optimization Algorithms.* 2017.
 - X. B. Peng et al. *DeepMimic.* SIGGRAPH 2018.（参考状态初始化、跟踪奖励、提前终止）
+- J. Ye. *Dexterous Astra*（代码），github.com/jianglongye/dexterous-astra。（仿真场景和规划器骨架的起点）
 - 仿真：NVIDIA Isaac Lab / PhysX；PPO 实现：`rsl_rl`；机械手：Sharpa Wave 原厂模型。
 
 完整列表见报告[第 13 节](docs/FINGERPASS_REPORT.zh-CN.md#13-参考文献与资料)。
