@@ -15,6 +15,7 @@ p.add_argument("--iterations", type=int, default=1000)
 p.add_argument("--steps", type=int, default=32)
 p.add_argument("--seed", type=int, default=0)
 p.add_argument("--resume", type=Path)
+p.add_argument("--randomize", type=float, help="mass/friction range half-width (default: the env's 0.05)")
 p.add_argument("--set", nargs="*", default=[], help="cfg overrides name=value")
 from isaaclab.app import AppLauncher
 AppLauncher.add_app_launcher_args(p)
@@ -39,6 +40,9 @@ cfg.reference = str(a.reference.resolve())
 cfg.scene.num_envs = a.envs
 cfg.sim.device = a.device
 cfg.seed = a.seed
+if a.randomize is not None:
+    cfg.mass_range = (1 - a.randomize, 1 + a.randomize)
+    cfg.friction_range = (1 - a.randomize, 1 + a.randomize)
 for item in a.set:
     k, v = item.split("=")
     setattr(cfg, k, type(getattr(cfg, k))(float(v)) if not isinstance(getattr(cfg, k), bool) else v == "1")

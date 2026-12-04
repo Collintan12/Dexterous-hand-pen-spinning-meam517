@@ -46,6 +46,11 @@ HAND_POS = (0.0, 0.0, 0.5)
 GRAVITY = 9.81
 # The pen is a capsule lying along its local long axis. length is the total tip-to-tip length.
 PEN = {"length": 0.140, "radius": 0.0045, "mass": 0.010}
+# Optional overrides for testing other pens (metres, kg): PEN_LENGTH, PEN_RADIUS, PEN_MASS.
+import os as _os
+for _key in ("length", "radius", "mass"):
+    if _os.environ.get("PEN_" + _key.upper()):
+        PEN[_key] = float(_os.environ["PEN_" + _key.upper()])
 FRICTION = 1.0  # static and dynamic, hand and pen, combine mode "average"
 
 SIM_DT = 1 / 240

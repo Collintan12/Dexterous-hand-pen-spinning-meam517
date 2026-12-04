@@ -16,7 +16,8 @@ definition, and a looping RL tracking policy trained on it.
   each (4.2 s per round); 3633 of 3636 passes and 892 of 893 rounds meet every per-pass / per-round rule.
   Pass durations 1.13 / 1.06 / 0.88 / 1.13 s. Finger force median 7.1 N, max 20.9 N. Penetration median 1.6 mm,
   max 2.3 mm (above the 1.5 mm limit of rule D7).
-- `rl/rl_v3_loop_25s.mp4` — closed-loop video, 6 rounds in 25 s.
+- `rl/rl_v3_loop_25s.mp4` — closed-loop video of the polished policy (v3b), 6 rounds in 25 s; `rl/rl_v3c_robust_loop_25s.mp4` — the same for the robust policy (v3c).
+- `pens/` — tests with other pen lengths, radii and masses, and the per-pen fine-tuned policies (see pens/README.md).
 - `definition_check.txt` — the definition D1–D8 and per-pass verdicts (MPC chain and RL env00; checked with
   FP_TURN_MIN=120 because the tracker carries each pass's offset from 180 deg into the next pass).
 - `code/` — snapshot of pen/mpc, pen/rl, pen/sim, launch scripts, the hardware watchdog, and `tracked_changes.patch`.
