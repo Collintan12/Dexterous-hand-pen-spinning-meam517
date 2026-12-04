@@ -1,0 +1,223 @@
+{
+ "seconds": 7.0,
+ "envs": 16,
+ "checkpoint": "../runs/rl-track/v1/model_1499.pt",
+ "reference": "../runs/rl-track/ref_v1_round3.npz",
+ "mean_rounds": 0.0,
+ "min_rounds": 0,
+ "max_rounds": 0,
+ "drop_fraction": 0.625,
+ "per_env": [
+  {
+   "env": 0,
+   "dropped": true,
+   "survived_s": 6.02,
+   "passes": 1,
+   "rounds": 0,
+   "clean_rounds": 0,
+   "penetration_mm": 8.13,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 1,
+   "dropped": true,
+   "survived_s": 6.82,
+   "passes": 1,
+   "rounds": 0,
+   "clean_rounds": 0,
+   "penetration_mm": 10.37,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 2,
+   "dropped": true,
+   "survived_s": 6.18,
+   "passes": 1,
+   "rounds": 0,
+   "clean_rounds": 0,
+   "penetration_mm": 7.87,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 3,
+   "dropped": false,
+   "survived_s": 7.02,
+   "passes": 1,
+   "rounds": 0,
+   "clean_rounds": 0,
+   "penetration_mm": 8.59,
+   "fails": [
+    "D2",
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 4,
+   "dropped": false,
+   "survived_s": 7.02,
+   "passes": 1,
+   "rounds": 0,
+   "clean_rounds": 0,
+   "penetration_mm": 7.1,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 5,
+   "dropped": true,
+   "survived_s": 6.37,
+   "passes": 1,
+   "rounds": 0,
+   "clean_rounds": 0,
+   "penetration_mm": 7.38,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 6,
+   "dropped": true,
+   "survived_s": 6.92,
+   "passes": 1,
+   "rounds": 0,
+   "clean_rounds": 0,
+   "penetration_mm": 8.23,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 7,
+   "dropped": false,
+   "survived_s": 7.02,
+   "passes": 1,
+   "rounds": 0,
+   "clean_rounds": 0,
+   "penetration_mm": 8.81,
+   "fails": [
+    "D2",
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 8,
+   "dropped": false,
+   "survived_s": 7.02,
+   "passes": 1,
+   "rounds": 0,
+   "clean_rounds": 0,
+   "penetration_mm": 9.05,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 9,
+   "dropped": false,
+   "survived_s": 7.02,
+   "passes": 1,
+   "rounds": 0,
+   "clean_rounds": 0,
+   "penetration_mm": 5.9,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 10,
+   "dropped": true,
+   "survived_s": 6.22,
+   "passes": 1,
+   "rounds": 0,
+   "clean_rounds": 0,
+   "penetration_mm": 8.53,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 11,
+   "dropped": true,
+   "survived_s": 6.3,
+   "passes": 1,
+   "rounds": 0,
+   "clean_rounds": 0,
+   "penetration_mm": 8.29,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 12,
+   "dropped": true,
+   "survived_s": 6.33,
+   "passes": 1,
+   "rounds": 0,
+   "clean_rounds": 0,
+   "penetration_mm": 7.64,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 13,
+   "dropped": true,
+   "survived_s": 6.23,
+   "passes": 1,
+   "rounds": 0,
+   "clean_rounds": 0,
+   "penetration_mm": 7.93,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 14,
+   "dropped": true,
+   "survived_s": 6.37,
+   "passes": 1,
+   "rounds": 0,
+   "clean_rounds": 0,
+   "penetration_mm": 9.82,
+   "fails": [
+    "D4",
+    "D6"
+   ]
+  },
+  {
+   "env": 15,
+   "dropped": false,
+   "survived_s": 7.02,
+   "passes": 1,
+   "rounds": 0,
+   "clean_rounds": 0,
+   "penetration_mm": 8.64,
+   "fails": [
+    "D2",
+    "D4",
+    "D6"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,317 @@
+{
+  "runs": {
+    "closed-every-step-10s": {
+      "source": "/home/linyue/Desktop/517new/runs/penetration-investigation-20261117/closed-every-step-10s",
+      "duration_s": 10.0,
+      "initial_grasp": "original default pose",
+      "exec_reverse_weight": 0,
+      "handover_weight": 0,
+      "handover_release_proposals": false,
+      "pinch_rotation": false,
+      "path_tilt_weight": 0,
+      "exec_progress_weight": 0,
+      "contact_rotation": false,
+      "path_drift_weight": 0,
+      "feasibility_first": false,
+      "termination_reason": "requested_duration",
+      "path_tilt_reference_deg": 30,
+      "exec_reverse_tolerance_deg": 0.5,
+      "net_turns": 2.0564366633543623,
+      "forward_turns": 2.6186011398409565,
+      "reverse_turns": 0.5621644764865941,
+      "max_contiguous_reverse_deg": 54.97315435429337,
+      "reversals_over_10deg": [
+        {
+          "start_s": 3.5,
+          "end_s": 3.683333333333333,
+          "reverse_deg": 11.327585097507509
+        },
+        {
+          "start_s": 5.45,
+          "end_s": 6.05,
+          "reverse_deg": 14.130096774775037
+        },
+        {
+          "start_s": 7.433333333333334,
+          "end_s": 7.566666666666666,
+          "reverse_deg": 54.97315435429337
+        },
+        {
+          "start_s": 8.116666666666667,
+          "end_s": 8.183333333333334,
+          "reverse_deg": 12.513867036300717
+        },
+        {
+          "start_s": 8.216666666666667,
+          "end_s": 8.366666666666667,
+          "reverse_deg": 37.3195957246419
+        },
+        {
+          "start_s": 8.8,
+          "end_s": 8.916666666666666,
+          "reverse_deg": 10.099679262203818
+        }
+      ],
+      "min_two_second_rps": 0.03486782169040692,
+      "slowest_window_s": [
+        4.05,
+        6.05
+      ],
+      "no_contact_physics_steps": 47,
+      "max_no_contact_ms": 33.333333333333336,
+      "peak_penetration_mm": 1.628507161512971,
+      "p95_penetration_mm": 0.4371296614408482,
+      "median_penetration_mm": 0.09335554204881191,
+      "steps_over_2mm": 0,
+      "max_rise_mm": 10.128378868103027,
+      "max_xy_drift_mm": 64.53093585527412,
+      "max_tilt_deg": 35.66261501835265,
+      "peak_finger_force_magnitude_sum_N": 42.81935119628906,
+      "dropped": false,
+      "passed": false
+    },
+    "contact-rotation-10s": {
+      "source": "runs/human-demo-review-20261117/contact-rotation-10s",
+      "duration_s": 10.0,
+      "initial_grasp": "original default pose",
+      "exec_reverse_weight": 80.0,
+      "handover_weight": 0,
+      "handover_release_proposals": false,
+      "pinch_rotation": false,
+      "path_tilt_weight": 40.0,
+      "exec_progress_weight": 20.0,
+      "contact_rotation": true,
+      "path_drift_weight": 200.0,
+      "feasibility_first": true,
+      "termination_reason": "requested_duration",
+      "path_tilt_reference_deg": 30.0,
+      "exec_reverse_tolerance_deg": 0.5,
+      "net_turns": 2.695791843438705,
+      "forward_turns": 2.950084508836902,
+      "reverse_turns": 0.25429266539819717,
+      "max_contiguous_reverse_deg": 24.116098811305267,
+      "reversals_over_10deg": [
+        {
+          "start_s": 0.11666666666666667,
+          "end_s": 0.25,
+          "reverse_deg": 24.116098811305267
+        }
+      ],
+      "min_two_second_rps": 0.12353155386465497,
+      "slowest_window_s": [
+        2.8,
+        4.8
+      ],
+      "no_contact_physics_steps": 13,
+      "max_no_contact_ms": 16.666666666666668,
+      "peak_penetration_mm": 1.8820471595972776,
+      "p95_penetration_mm": 0.44305820483714276,
+      "median_penetration_mm": 0.015301397070288658,
+      "steps_over_2mm": 0,
+      "max_rise_mm": 18.130898475646973,
+      "max_xy_drift_mm": 66.9989213347435,
+      "max_tilt_deg": 40.61387634277344,
+      "peak_finger_force_magnitude_sum_N": 31.692184448242188,
+      "dropped": false,
+      "passed": false,
+      "selected_negative_net_cycles": 12,
+      "selected_reverse_over_10deg_cycles": 1,
+      "selected_horizon_bad_cycles": 0,
+      "selected_execution_bad_cycles": 0,
+      "all_candidates_horizon_bad_cycles": 0,
+      "executed_predicted_bad_cycles": 0,
+      "selected_execution_bad_times_s": []
+    },
+    "ordered-handover20-10s": {
+      "source": "runs/handover-drive-20261118/ordered-handover20-10s",
+      "duration_s": 8.0,
+      "initial_grasp": "original default pose",
+      "exec_reverse_weight": 80.0,
+      "handover_weight": 20.0,
+      "handover_release_proposals": false,
+      "pinch_rotation": false,
+      "path_tilt_weight": 40.0,
+      "exec_progress_weight": 20.0,
+      "contact_rotation": true,
+      "path_drift_weight": 200.0,
+      "feasibility_first": true,
+      "termination_reason": "no_valid_execution_prefix",
+      "path_tilt_reference_deg": 30.0,
+      "exec_reverse_tolerance_deg": 0.5,
+      "net_turns": 0.708077010899209,
+      "forward_turns": 1.4728215548257189,
+      "reverse_turns": 0.7647445439265099,
+      "max_contiguous_reverse_deg": 79.36189781715004,
+      "reversals_over_10deg": [
+        {
+          "start_s": 0.11666666666666667,
+          "end_s": 0.21666666666666667,
+          "reverse_deg": 10.636996728348958
+        },
+        {
+          "start_s": 2.933333333333333,
+          "end_s": 3.0166666666666666,
+          "reverse_deg": 14.533625330201625
+        },
+        {
+          "start_s": 3.8333333333333335,
+          "end_s": 4.05,
+          "reverse_deg": 47.03997096845289
+        },
+        {
+          "start_s": 4.266666666666667,
+          "end_s": 4.95,
+          "reverse_deg": 28.235403333795563
+        },
+        {
+          "start_s": 6.316666666666666,
+          "end_s": 6.833333333333333,
+          "reverse_deg": 59.663172140381086
+        },
+        {
+          "start_s": 7.633333333333334,
+          "end_s": 8.0,
+          "reverse_deg": 79.36189781715004
+        }
+      ],
+      "min_two_second_rps": -0.11870682523959397,
+      "slowest_window_s": [
+        6.0,
+        8.0
+      ],
+      "no_contact_physics_steps": 15,
+      "max_no_contact_ms": 8.333333333333334,
+      "peak_penetration_mm": 1.8820471595972776,
+      "p95_penetration_mm": 0.4869060823693871,
+      "median_penetration_mm": 0.002239830791950226,
+      "steps_over_2mm": 0,
+      "max_rise_mm": 17.20571517944336,
+      "max_xy_drift_mm": 56.66038766503334,
+      "max_tilt_deg": 56.053043365478516,
+      "peak_finger_force_magnitude_sum_N": 32.94324493408203,
+      "dropped": false,
+      "passed": false,
+      "selected_negative_net_cycles": 24,
+      "selected_reverse_over_10deg_cycles": 9,
+      "selected_horizon_bad_cycles": 4,
+      "selected_execution_bad_cycles": 1,
+      "all_candidates_horizon_bad_cycles": 4,
+      "executed_predicted_bad_cycles": 0,
+      "selected_execution_bad_times_s": [
+        8.0
+      ]
+    },
+    "ordered-release-proposals20-10s": {
+      "source": "runs/handover-drive-20261118/ordered-release-proposals20-10s",
+      "duration_s": 10.0,
+      "initial_grasp": "original default pose",
+      "exec_reverse_weight": 80.0,
+      "handover_weight": 20.0,
+      "handover_release_proposals": true,
+      "pinch_rotation": false,
+      "path_tilt_weight": 40.0,
+      "exec_progress_weight": 20.0,
+      "contact_rotation": true,
+      "path_drift_weight": 200.0,
+      "feasibility_first": true,
+      "termination_reason": "requested_duration",
+      "path_tilt_reference_deg": 30.0,
+      "exec_reverse_tolerance_deg": 0.5,
+      "net_turns": 1.0660234031932578,
+      "forward_turns": 1.2784413861956179,
+      "reverse_turns": 0.21241798300235998,
+      "max_contiguous_reverse_deg": 10.687386240745415,
+      "reversals_over_10deg": [
+        {
+          "start_s": 0.11666666666666667,
+          "end_s": 0.21666666666666667,
+          "reverse_deg": 10.636996728348958
+        },
+        {
+          "start_s": 2.9166666666666665,
+          "end_s": 3.1333333333333333,
+          "reverse_deg": 10.687386240745415
+        }
+      ],
+      "min_two_second_rps": -9.318348621578654e-05,
+      "slowest_window_s": [
+        8.0,
+        10.0
+      ],
+      "no_contact_physics_steps": 5,
+      "max_no_contact_ms": 4.166666666666667,
+      "peak_penetration_mm": 2.2110044956207275,
+      "p95_penetration_mm": 0.36171735264360894,
+      "median_penetration_mm": 0.08264323696494102,
+      "steps_over_2mm": 1,
+      "max_rise_mm": 18.282771110534668,
+      "max_xy_drift_mm": 52.399031817913055,
+      "max_tilt_deg": 41.14527130126953,
+      "peak_finger_force_magnitude_sum_N": 35.6390495300293,
+      "dropped": false,
+      "passed": false,
+      "selected_negative_net_cycles": 8,
+      "selected_reverse_over_10deg_cycles": 0,
+      "selected_horizon_bad_cycles": 0,
+      "selected_execution_bad_cycles": 0,
+      "all_candidates_horizon_bad_cycles": 0,
+      "executed_predicted_bad_cycles": 0,
+      "selected_execution_bad_times_s": []
+    },
+    "pinch-gated-release20-10s": {
+      "source": "runs/handover-drive-20261118/pinch-gated-release20-10s",
+      "duration_s": 4.0,
+      "initial_grasp": "original default pose",
+      "exec_reverse_weight": 80.0,
+      "handover_weight": 20.0,
+      "handover_release_proposals": true,
+      "pinch_rotation": true,
+      "path_tilt_weight": 40.0,
+      "exec_progress_weight": 20.0,
+      "contact_rotation": true,
+      "path_drift_weight": 200.0,
+      "feasibility_first": true,
+      "termination_reason": "no_valid_execution_prefix",
+      "path_tilt_reference_deg": 30.0,
+      "exec_reverse_tolerance_deg": 0.5,
+      "net_turns": 0.5748736485182938,
+      "forward_turns": 0.7969920618477592,
+      "reverse_turns": 0.22211841332946536,
+      "max_contiguous_reverse_deg": 53.07989019168374,
+      "reversals_over_10deg": [
+        {
+          "start_s": 1.8666666666666667,
+          "end_s": 2.433333333333333,
+          "reverse_deg": 53.07989019168374
+        }
+      ],
+      "min_two_second_rps": 0.023341852246078876,
+      "slowest_window_s": [
+        1.8666666666666667,
+        3.8666666666666667
+      ],
+      "no_contact_physics_steps": 2,
+      "max_no_contact_ms": 4.166666666666667,
+      "peak_penetration_mm": 1.8820471595972776,
+      "p95_penetration_mm": 0.4031928954645991,
+      "median_penetration_mm": 0.028611859306693077,
+      "steps_over_2mm": 0,
+      "max_rise_mm": 18.58830451965332,
+      "max_xy_drift_mm": 53.04061621427536,
+      "max_tilt_deg": 35.732933044433594,
+      "peak_finger_force_magnitude_sum_N": 31.80066680908203,
+      "dropped": false,
+      "passed": false,
+      "selected_negative_net_cycles": 10,
+      "selected_reverse_over_10deg_cycles": 2,
+      "selected_horizon_bad_cycles": 1,
+      "selected_execution_bad_cycles": 1,
+      "all_candidates_horizon_bad_cycles": 1,
+      "executed_predicted_bad_cycles": 0,
+      "selected_execution_bad_times_s": [
+        4.0
+      ]
+    }
+  },
+  "scope": "Closed loop, same physical parameters. Scoring comparisons retain the default grasp; alternate-grasp runs change the entire initial pose and are labelled separately. Durations differ when a run stops early or requests 30s; cumulative totals cover actual duration. Heading projected onto world XY; reverse/drift/tilt definitions match baseline. Contact counts are sampled finger force magnitudes >0.01 N, do not prove opposing support. Single seed comparisons do not prove generalization."
+}

@@ -1,0 +1,75 @@
+{
+  "source": "/home/linyue/Desktop/517new/runs/handover-drive-20261118/ordered-release-proposals20-10s",
+  "physics_samples": 2400,
+  "pinch_proxy_fraction": 0.9604166666666667,
+  "owner_drive_turns": 0.8784831836664536,
+  "completed_control_handover_events": 3,
+  "strict_physics_handover_events": 1,
+  "lost_sequences": 0,
+  "acquisitions": 1,
+  "premature_release_control_samples": 41,
+  "lingering_control_samples": 47,
+  "events": [
+    {
+      "time_s": 0.4,
+      "old_pair": [
+        0,
+        1
+      ],
+      "new_pair": [
+        0,
+        3
+      ],
+      "outgoing_digit": 1,
+      "pending_started_s": 0.2833333333333333,
+      "receiver_dropout_physics_samples_during_pending": 0,
+      "overlap_gap_physics_samples": 0,
+      "between_release_observations_donor_peak_N": 0.26653534173965454,
+      "strict_physics_sequence": false,
+      "receiver_owned_interval_end_s": 1.9166666666666667,
+      "subsequent_receiver_supported_rotation_deg": 87.6320100701806,
+      "receiver_then_drives_15deg": true
+    },
+    {
+      "time_s": 1.9166666666666667,
+      "old_pair": [
+        0,
+        3
+      ],
+      "new_pair": [
+        2,
+        3
+      ],
+      "outgoing_digit": 0,
+      "pending_started_s": 1.8833333333333333,
+      "receiver_dropout_physics_samples_during_pending": 0,
+      "overlap_gap_physics_samples": 0,
+      "between_release_observations_donor_peak_N": 0.0,
+      "strict_physics_sequence": true,
+      "receiver_owned_interval_end_s": 3.0,
+      "subsequent_receiver_supported_rotation_deg": 66.49570281563099,
+      "receiver_then_drives_15deg": true
+    },
+    {
+      "time_s": 3.0,
+      "old_pair": [
+        2,
+        3
+      ],
+      "new_pair": [
+        1,
+        2
+      ],
+      "outgoing_digit": 3,
+      "pending_started_s": 2.9166666666666665,
+      "receiver_dropout_physics_samples_during_pending": 0,
+      "overlap_gap_physics_samples": 0,
+      "between_release_observations_donor_peak_N": 0.005476754158735275,
+      "strict_physics_sequence": false,
+      "receiver_owned_interval_end_s": 10.0,
+      "subsequent_receiver_supported_rotation_deg": 114.05507498761682,
+      "receiver_then_drives_15deg": true
+    }
+  ],
+  "note": "Opposing normal-force proxy. Strict physical event checks sample all 240Hz observations across the two-control overlap and final release, not force closure or frictional work. Handover event counts are not full rotations."
+}
