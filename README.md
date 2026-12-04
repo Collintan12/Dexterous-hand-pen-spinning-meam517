@@ -70,50 +70,78 @@
 
 完整的没达标清单见报告[第 10 节](docs/FINGERPASS_REPORT.md#10-没达标的地方与局限)。
 
-## 仓库里有什么
+## 安装
 
-```
-docs/FINGERPASS_REPORT.md        完整技术报告：定义、算法、打分函数、奖励函数、调试过程、结果、复现命令
-docs/EARLIER_EXPERIMENTS.md      FingerPass 之前的早期实验记录（原 README）
-saved/fingerpass-v3-20261203/    最终版本
-  ├── rl/                        参考动作 (.npz)、三版策略（推荐 model_v3c_robust_2497.pt）、评测数据、视频
-  ├── pens/                      五种笔各自的策略和测试结果
-  ├── showcase/                  合集视频、结果图、关键帧图、一页摘要
-  ├── mpc_chain_*/               参考回合的原始规划指令链（可原样重放）
-  └── code/                      该版本的完整代码快照（mpc/、rl/、sim/、启动脚本、硬件看门狗）
-saved/fingerpass-v2-20261203/    v2：第一个朝向闭合的回合，最稳的循环策略
-saved/fingerpass-v1-20261203/    v1：纯规划拼出的两个回合，作为起点留档
-pen/                             仿真场景、iCEM 规划器等源码
-paper/                           参考论文
+需要一台带 NVIDIA 显卡的 Linux 机器（开发环境：Ubuntu 24.04，RTX 5080 16 GB），并且已经装好
+**Isaac Sim 5.1** 和 **Isaac Lab 2.3.2**（Python 3.11，按 [Isaac Lab 官方文档](https://isaac-sim.github.io/IsaacLab/) 安装）。
+
+```bash
+git clone https://github.com/Collintan12/Dexterous-hand-pen-spinning-meam517.git
+cd Dexterous-hand-pen-spinning-meam517
+
+# 把 ISAAC_PY 指向你的 Isaac Lab 环境里的 python
+export ISAAC_PY=/path/to/your/isaaclab/env/bin/python
+
+# 一次性准备：下载 Sharpa Wave 模型（约 300 MB，固定到指定提交）并安装 numpy 1.26.4、rsl-rl-lib 3.1.2
+./setup.sh
+
+# 自检：77 项单元测试，几秒钟，不启动仿真
+source env.sh && (cd pen && $ISAAC_PY -m pytest -q mpc)
 ```
 
-> **关于代码位置**：最终版本用到的完整代码（包括 `rl/` 下的强化学习环境、FingerPass 的指缝判定和定义检查器）
-> 目前以快照形式放在 [`saved/fingerpass-v3-20261203/code/`](saved/fingerpass-v3-20261203/code)；
-> 仓库根目录 `pen/` 下是较早提交的规划基线。
+录像另外需要系统里有 `ffmpeg`。
 
 ## 快速上手
 
-需要 Isaac Lab（GPU）。`source env.sh pen` 之后 `$ISAAC_PY` 指向 Isaac Lab 的 Python。
-最终版本的代码快照可以直接在原地运行：
+以下命令都在仓库根目录、`source env.sh` 之后运行。
+
+**1. 跑最终策略**：32 个随机环境连续 2 分钟，并按定义逐次检查（约 3 分钟）
 
 ```bash
-source env.sh pen
-cd saved/fingerpass-v3-20261203/code
-
-# 用推荐策略在 32 个随机环境里连续跑 2 分钟，并按定义逐次检查
+cd pen
 FP_TURN_MIN=120 FP_TURN_MAX=225 $ISAAC_PY rl/eval_track.py \
-    --reference ../rl/ref_v3_round2_L0.3.npz \
-    --checkpoint ../rl/model_v3c_robust_2497.pt \
-    --out /tmp/fingerpass-check --envs 32 --seconds 120
-
-# 录一段 25 秒的视频（近景 + 俯视）
-FP_TURN_MIN=120 FP_TURN_MAX=225 $ISAAC_PY rl/eval_track.py \
-    --reference ../rl/ref_v3_round2_L0.3.npz \
-    --checkpoint ../rl/model_v3c_robust_2497.pt \
-    --out /tmp/fingerpass-video --seconds 25 --randomize 0 --record-video
+    --reference ../saved/fingerpass-v3-20261203/rl/ref_v3_round2_L0.3.npz \
+    --checkpoint ../saved/fingerpass-v3-20261203/rl/model_v3c_robust_2497.pt \
+    --out ../runs/check --envs 32 --seconds 120
 ```
 
-搜参考回合、训练、换笔微调的完整命令见报告[第 12 节](docs/FINGERPASS_REPORT.md#12-复现命令)。
+最后一行会打印每个环境完成的回合数和掉笔比例，预期是每个环境 27–28 个回合、掉笔比例 0 或接近 0。
+
+**2. 录视频**（近景 + 俯视，输出在 `runs/video/videos/`）
+
+```bash
+FP_TURN_MIN=120 FP_TURN_MAX=225 $ISAAC_PY rl/eval_track.py \
+    --reference ../saved/fingerpass-v3-20261203/rl/ref_v3_round2_L0.3.npz \
+    --checkpoint ../saved/fingerpass-v3-20261203/rl/model_v3c_robust_2497.pt \
+    --out ../runs/video --seconds 25 --randomize 0 --record-video
+```
+
+**3. 从参考动作重新训练策略**（4096 个并行环境，约 36 分钟；显存约 6 GB）
+
+```bash
+$ISAAC_PY rl/train_track.py --reference ../saved/fingerpass-v3-20261203/rl/ref_v3_round2_L0.3.npz \
+    --out ../runs/my-policy --envs 4096 --iterations 1200
+```
+
+**4. 换一支笔**：在命令前加 `PEN_RADIUS=0.0055`、`PEN_LENGTH=0.18` 或 `PEN_MASS=0.02`（米、千克），
+对应的策略在 `saved/fingerpass-v3-20261203/pens/`。
+
+用 iCEM 重新搜参考回合、打磨和鲁棒化训练、换笔微调的完整命令见报告[第 12 节](docs/FINGERPASS_REPORT.md#12-复现命令)。
+
+## 仓库结构
+
+```
+setup.sh, env.sh, requirements.txt   安装与环境
+run.sh, pen/run_mpc.sh               单次 iCEM 规划运行的入口
+pen/sim/                             仿真场景：手、笔、接触与穿模查询、录像、起手姿势
+pen/mpc/                             iCEM 规划器、FingerPass 指缝判定和定义检查器、分段拼接、单元测试
+pen/rl/                              参考提取、跟踪环境、PPO 训练与评测
+tools/                               硬件看门狗、安全停止脚本
+docs/FINGERPASS_REPORT.md            完整技术报告：定义、算法、打分函数、奖励函数、调试过程、结果
+saved/fingerpass-v3-20261203/        最终版本：参考动作、策略（推荐 rl/model_v3c_robust_2497.pt）、
+                                     评测数据、pens/（换笔）、showcase/（视频和图）、规划指令链
+saved/fingerpass-v2-20261203/        v2：最稳的循环策略（rl/model_1499.pt）
+```
 
 ## 方法细节在哪看
 

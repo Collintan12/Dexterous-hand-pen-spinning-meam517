@@ -10,12 +10,12 @@ closes after each round and rounds can be chained.
 - `rl/ref_v2_round1_L0.2.npz` — that round cut out as the RL tracking reference (355 steps at 60 Hz).
 - `rl/model_1499.pt` — tracking policy (PPO, rsl_rl, 4096 envs, 1500 iterations, ~45 min): residual on the reference
   joint targets, reference-state initialisation, early termination, seam between rounds blended over 0.4 s.
-- `rl/eval_60s_16envs/` — acceptance run, mass and friction randomised +-5 %: 14 of 16 environments complete
+- `rl/eval_60s_16envs/` (summary.json for all 16 environments, trajectories for 4) — acceptance run, mass and friction randomised +-5 %: 14 of 16 environments complete
   10 rounds (41 passes) in 60 s without dropping; 2 dropped in the first 1.3 s (cold-start problem of the freshly
   created simulation, see eval_track.py warm-up). 416 of 575 passes meet every rule of the definition.
 - `rl/rl_v2_loop_30s.mp4`, `rl/video_run_30s/` — 30 s closed-loop video, 5 rounds.
 - `definition_check.txt` — definition D1–D8 and per-pass verdicts (MPC chain, and RL env00).
-- `code/` — snapshot of pen/mpc, pen/rl, pen/sim, launch scripts, and `tracked_changes.patch` against `base_commit.txt`.
+- Code: the repository itself (`pen/mpc`, `pen/rl`, `pen/sim`, `tools/`).
 
 ## Known shortfalls
 - Pass 12->23: pen out of contact 0.17–0.20 s (limit 0.15 s). Pass 23->12: 2.2–2.5 s (limit 2.5 s), with ~0.9 s of hesitation.
@@ -23,7 +23,7 @@ closes after each round and rounds can be chained.
 - One reference round only; the MPC chain is best-of-seeds, the RL policy is the closed-loop controller.
 
 ## Commands (from pen/, after `source ../env.sh pen`)
-    # MPC search config used for v2 (see stitch2.py; EXTRA appended to its BASE options)
+    # MPC search config used for v2 (see pen/mpc/stitch.py; EXTRA appended to its BASE options)
     EXTRA="--path-tilt-weight 30 --path-tilt-reference-deg 35 --turn-cap-deg 195 --pass-turn-deg 150 \
            --tracker-reset-block 116 --pivot-weight 2000 --pulse-fraction 0.4 --population 1024 --receiver-weight 100"
     # train

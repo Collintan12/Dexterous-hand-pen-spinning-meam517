@@ -3,7 +3,7 @@
 日期：2026-12-04　｜　分支：`codex/icem-baseline-20261111`　｜　环境：Isaac Lab / PhysX（仿真，未上真机）
 
 本报告说明我们做了什么、怎么一步步调通的、代码怎么组织、用了什么算法、实验怎么搭、结果如何。
-所有数字都来自仓库里存档的评测数据（`saved/fingerpass-v1…v3-20261203/`），没达标的地方单独列在第 10 节。
+所有数字都来自仓库里存档的评测数据（`saved/fingerpass-v2-20261203/`、`saved/fingerpass-v3-20261203/`），没达标的地方单独列在第 10 节。
 
 ---
 
@@ -151,11 +151,11 @@ sequenceDiagram
 | 层 | 脚本 | 作用 |
 |---|---|---|
 | 单次规划运行 | `run.sh continuous OUT 0 [选项]` | 一个种子跑若干秒，可录像 |
-| 分段拼接 | `runs/fingerpass-true12-20261203/stitch2.py` | 重放已收下的动作，换种子搜下一次传递，过定义检查才收 |
+| 分段拼接 | `pen/mpc/stitch.py` | 重放已收下的动作，换种子搜下一次传递，过定义检查才收 |
 | 参考提取 | `pen/rl/build_reference.py` | 从拼好的轨迹里切出一个回合，存成 60 Hz 的参考 |
 | 训练 | `pen/rl/train_track.py` | PPO，4096 个并行环境 |
 | 评测 | `pen/rl/eval_track.py` | 16–64 个随机环境连续跑，逐环境写出轨迹并过定义检查；单环境可录像 |
-| 硬件看门狗 | `runs/watchdog/watchdog.sh` | CPU ≥ 92°C 或显卡 ≥ 86°C 持续 30 s、内存 < 2 GB、硬盘 < 20 GB 时停掉全部实验；清理孤儿进程 |
+| 硬件看门狗 | `tools/watchdog.sh` | CPU ≥ 92°C 或显卡 ≥ 86°C 持续 30 s、内存 < 2 GB、硬盘 < 20 GB 时停掉全部实验；清理孤儿进程 |
 
 ### 4.4 两条实验纪律（都是踩坑换来的）
 
@@ -261,7 +261,7 @@ J =  20 · Δψ                                   # 转动奖励
 ## 6. 分段拼接：从单次传递到完整回合
 
 规划器一口气做不完一个回合：做成一次传递要“碰对”一串接触动作，连续四次都碰对的概率很低。
-所以用 `stitch2.py` 一次只搜一次传递：
+所以用 `pen/mpc/stitch.py` 一次只搜一次传递：
 
 1. **重放并核对**：把已经收下的动作指令（落盘的每 0.1 s 回复）原样执行，
    每个动作块都核对物理状态和存档逐位一致（`pen/mpc/verified_prefix.py`），全程没有任何状态重置。
@@ -278,7 +278,7 @@ J =  20 · Δψ                                   # 转动奖励
 
 | 版本 | 存档目录 | 每回合 | 四次传递用时 | 转角 | 回合朝向差 |
 |---|---|---|---|---|---|
-| v1 | `saved/fingerpass-v1-20261203` | 约 5.9 s | 1.3 / 1.5 / 1.9 / 1.4 s | 124° / 242° / 154° / 140° | 72° 和 111°，不闭合 |
+| v1 | 已从最终仓库移除（见 git 历史，提交 603378b） | 约 5.9 s | 1.3 / 1.5 / 1.9 / 1.4 s | 124° / 242° / 154° / 140° | 72° 和 111°，不闭合 |
 | v2 | `saved/fingerpass-v2-20261203` | 5.9 s | 0.97 / 0.82 / 1.90 / 2.23 s | 202° / 172° / 182° / 165° | 28° |
 | v3 | `saved/fingerpass-v3-20261203` | 4.15 s | 1.33 / 0.83 / 0.97 / 1.02 s | 181° / 144° / 159° / 181° | 15° |
 
@@ -303,7 +303,7 @@ v3 是第一个四次传递和回合闭合全部通过定义的回合。它是�
 
 | 版本 | 文件 | 步数 |
 |---|---|---|
-| v1（不闭合，仅用于验证跟踪方法） | `saved/fingerpass-v1-20261203/rl/ref_v1_round3.npz` | 349（5.8 s） |
+| v1（不闭合，仅用于验证跟踪方法） | 已从最终仓库移除（git 历史里提交 603378b 的 `saved/fingerpass-v1-20261203/rl/ref_v1_round3.npz`） | 349（5.8 s） |
 | v2 | `saved/fingerpass-v2-20261203/rl/ref_v2_round1_L0.2.npz` | 355（5.9 s） |
 | v3（推荐策略用的参考） | `saved/fingerpass-v3-20261203/rl/ref_v3_round2_L0.3.npz` | 253（4.2 s） |
 
@@ -511,57 +511,63 @@ r =  0.3 · exp( −(e_pos / 15 mm)² )          # 笔的位置贴近参考
 
 ## 11. 代码结构
 
-工作代码在 `pen/` 下。**注意**：写这份报告时，`pen/` 下的这些改动还没有单独提交到版本库，
-GitHub 上能看到的最新完整代码是存档里的快照 `saved/fingerpass-v3-20261203/code/`
-（含 `mpc/`、`rl/`、`sim/`、启动脚本、看门狗，以及相对基线提交的补丁 `tracked_changes.patch`）。
-下面的结构对两处都适用。
-
 ```
-517new/
-├── run.sh                         入口：./run.sh continuous OUT GPU [选项]
-├── env.sh                         环境变量（source env.sh pen 得到 $ISAAC_PY）
+.
+├── README.md                      项目首页
+├── setup.sh                       克隆后运行一次：下载 Sharpa Wave 模型，装两个额外的 Python 包
+├── env.sh                         source 后得到 $ISAAC_PY（Isaac Lab 的 Python）和 $SHARPA_ROOT
+├── requirements.txt               在 Isaac Sim 5.1 / Isaac Lab 2.3.2 环境上额外需要的包
+├── run.sh                         单次规划运行：./run.sh continuous OUT GPU [选项]
 ├── pen/
 │   ├── run_mpc.sh                 启动一对仿真进程和规划进程，退出时强杀两者
 │   ├── sim/
-│   │   ├── spec.py                关节表、笔的尺寸质量（可用 PEN_* 环境变量覆盖）、步长
+│   │   ├── spec.py                关节表、笔的尺寸质量（可用 PEN_* 环境变量覆盖）、步长、模型路径
 │   │   ├── pen_env.py             共享场景 PenSpinEnv：手、笔、接触力、穿模查询、基础观测
+│   │   ├── contact_reduction.py   穿模深度的计算
 │   │   ├── isaac_video.py         Isaac 相机录像（近景、俯视）
 │   │   ├── find_gap_grasp.py      并行采样搜起手姿势
-│   │   └── grasp_slot12.json      起手：笔夹在食指和中指之间
+│   │   └── grasp_slot12.json      起手：笔夹在食指和中指之间（默认）
 │   ├── mpc/
 │   │   ├── mpc_pen.py             iCEM MPC 主程序：仿真进程和规划进程两个角色、打分函数、指缝跟踪
 │   │   ├── sampling.py            有色噪声和 iCEM 采样
 │   │   ├── fingerpass_tools.py    手指在笔的哪一侧、指缝判定、目标侧、SlotTracker
 │   │   ├── fingerpass_check.py    定义 D1–D8 的自动检查器
+│   │   ├── stitch.py              分段拼接：重放已收下的动作，换种子搜下一次传递
 │   │   ├── verified_prefix.py     重放已存档的动作并逐块核对状态
-│   │   ├── objective_tools.py     打分用的小工具（倾斜、夹持力等）
-│   │   ├── handover_tools.py 等   FingerPass 之前的拇指交接实验（保留，默认不用）
-│   │   └── test_*.py              单元测试
+│   │   ├── objective_tools.py, model_tools.py   打分和模型用的小工具
+│   │   ├── handover_tools.py, stroke_library.py 早期拇指交接实验的模块（mpc_pen.py 仍引用，对应选项默认关闭）
+│   │   └── test_*.py              单元测试（77 项）
 │   └── rl/
 │       ├── build_reference.py     从拼好的轨迹切出一个回合作为参考
 │       ├── track_env.py           跟踪环境 TrackEnv：残差动作、参考状态初始化、奖励、提前终止
 │       ├── agent_cfg.py           PPO 超参数
 │       ├── train_track.py         训练（--resume、--randomize、--set 覆盖奖励权重）
-│       ├── eval_track.py          评测：逐环境写轨迹并过定义检查；--record-video 录像
-│       └── fingerpass_env.py, train_fingerpass.py   早期“任务奖励从零学”的尝试（没学出传递，保留作对照）
-├── runs/                          实验输出（不进版本库）
-│   ├── fingerpass-true12-20261203/stitch2.py   分段拼接脚本（存档里有副本）
-│   └── watchdog/watchdog.sh, stop_mpc.sh       硬件看门狗、安全停止脚本
+│       └── eval_track.py          评测：逐环境写轨迹并过定义检查；--record-video 录像
+├── tools/
+│   ├── watchdog.sh                硬件看门狗：过热、内存或硬盘不足时停掉实验，清理孤儿进程
+│   └── stop_mpc.sh                安全停止所有规划进程
 ├── saved/
-│   ├── fingerpass-v1-20261203/    v1：指令链、重放录像、策略验证
-│   ├── fingerpass-v2-20261203/    v2：闭合回合、循环策略和打磨版、评测、视频
-│   └── fingerpass-v3-20261203/    v3：更快的回合、三版策略、评测、pens/（换笔）、showcase/（展示）
-├── paper/                         海报公式、参考论文
-└── docs/FINGERPASS_REPORT.md      本报告
+│   ├── fingerpass-v3-20261203/    最终版本：参考动作、三版策略、评测、pens/（换笔）、showcase/（展示）、规划指令链
+│   └── fingerpass-v2-20261203/    v2：闭合回合、最稳的循环策略和打磨版、评测、视频
+├── docs/                          本报告和首页用的图
+├── paper/                         iCEM 论文
+└── runs/                          实验输出（不进版本库）
 ```
 
 各存档目录里都有 `README.md`（结果、没达标的点、命令）和 `definition_check.txt`（逐次传递的检查结果）。
+v1 的存档、早期“任务奖励从零学”的强化学习环境、拇指带转的预设和更早的实验记录不在最终仓库里，
+需要时可以从 git 历史取回（提交 603378b 及更早）。
+
+**依赖**：Ubuntu 24.04、NVIDIA 显卡（开发用 RTX 5080 16 GB）、Python 3.11、Isaac Sim 5.1.0、Isaac Lab 2.3.2、
+`rsl-rl-lib` 3.1.2、`numpy` 1.26.4、PyTorch 2.7（随 Isaac Lab 安装）；手的模型来自
+`github.com/sharpa-robotics/sharpa-urdf-usd-xml`（提交 0d447b6），由 `setup.sh` 下载到 `third_party/`。
 
 ---
 
 ## 12. 复现命令
 
-以下命令在仓库根目录或 `pen/` 下运行；`source env.sh pen` 之后 `$ISAAC_PY` 指向 Isaac Lab 的 Python。
+首次使用先在仓库根目录运行 `ISAAC_PY=你的IsaacLab的python ./setup.sh`。
+以下命令在仓库根目录或 `pen/` 下运行；`source env.sh` 之后 `$ISAAC_PY` 指向 Isaac Lab 的 Python。
 
 **检查一段轨迹是否符合定义**
 
@@ -572,11 +578,11 @@ FP_TURN_MIN=120 FP_TURN_MAX=225 $ISAAC_PY pen/mpc/fingerpass_check.py --definiti
 **搜参考回合（分段拼接）**：从某条已有指令链的第 4 次传递之后接着搜到第 8 次
 
 ```bash
-TAG=r4- SEED_BASE=2800 SEARCH_S=3.5 MIN_ROUNDS=3 MAX_ROUNDS=6 FP_TURN_MIN=140 FP_TURN_MAX=225 \
+OUT_DIR=runs/stitch TAG=r4- SEED_BASE=2800 SEARCH_S=3.5 MIN_ROUNDS=3 MAX_ROUNDS=6 FP_TURN_MIN=140 FP_TURN_MAX=225 \
 EXTRA="--path-tilt-weight 30 --path-tilt-reference-deg 35 --turn-cap-deg 195 --pass-turn-deg 150 \
 --tracker-reset-block 116 --pivot-weight 2000 --pulse-fraction 0.4 --population 1024 \
 --receiver-weight 100 --receiver-return-only" \
-$ISAAC_PY runs/fingerpass-true12-20261203/stitch2.py START_RUN 4 8
+$ISAAC_PY pen/mpc/stitch.py START_RUN 4 8
 ```
 
 **切出参考、训练、评测、录像**（在 `pen/` 下）
@@ -610,7 +616,7 @@ cd pen && FP_TURN_MIN=120 FP_TURN_MAX=225 $ISAAC_PY rl/eval_track.py \
 
 ## 13. 参考文献与资料
 
-仓库里有原文、我们对照过的：
+我们对照原文写的（iCEM 的原文在仓库 `paper/` 下；RoboPSer 的 PDF 未放进仓库，请按 arXiv 编号获取）：
 
 1. C. Pinneri, S. Sawant, S. Blaes, J. Achterhold, J. Stückler, M. Rolínek, G. Martius.
    *Sample-efficient Cross-Entropy Method for Real-time Planning.* CoRL 2020.（`paper/pinneri21a.pdf`）
@@ -618,7 +624,7 @@ cd pen && FP_TURN_MIN=120 FP_TURN_MAX=225 $ISAAC_PY rl/eval_track.py \
    （PhysX 的并行环境数预先分配）。
 2. X. Liu, H. Cui, X. Feng, H. Wang, L. Yi.
    *RoboPSer: Reliable and Diverse Robotic Pen Spinning via Guided Model-to-Policy Refinement.*
-   arXiv:2611.41908v2.（`paper/2611.41908v2.pdf`）
+   arXiv:2611.41908v2.
    — “定向的低维修正搜索”和“用短脉冲表示修正”两个思路的来源，对应本报告 5.2 节的定向短推提议。
    我们只借了思路做了简化版，没有复现该论文的方法。
 

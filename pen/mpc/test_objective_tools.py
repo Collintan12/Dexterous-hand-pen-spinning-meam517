@@ -5,7 +5,7 @@ import unittest
 
 import torch
 
-from objective_tools import contact_rotation_increment, execution_reverse_excess, path_tilt_excess, survival_order
+from objective_tools import contact_rotation_increment, finger_pair_frame, grip_force_excess, relative_rotation_increment, execution_reverse_excess, path_tilt_excess, survival_order
 
 
 class ExecutionReverseTests(unittest.TestCase):
@@ -96,6 +96,44 @@ class ContactRotationTests(unittest.TestCase):
         forces[2, 1] = .1
         credit, _ = contact_rotation_increment(delta, forces)
         torch.testing.assert_close(credit, torch.tensor([-.2, 0., .3]))
+
+
+class GripForceTests(unittest.TestCase):
+    def test_only_force_above_target_is_charged(self):
+        forces = torch.tensor([[0., 1.5, 2.5, 6., 0.], [0., 0., 0., 0., 0.]])
+        torch.testing.assert_close(grip_force_excess(forces, 2.), torch.tensor([4.5, 0.]))
+
+    def test_light_rolling_support_beats_squeeze(self):
+        light = torch.tensor([[0., 1., 1., 0., 0.]])
+        squeeze = torch.tensor([[0., 6., 6., 0., 0.]])
+        self.assertLess(float(grip_force_excess(light, 2.)), float(grip_force_excess(squeeze, 2.)))
+
+
+class RelativeRotationTests(unittest.TestCase):
+    def test_pair_frame_uses_two_most_loaded_fingers(self):
+        tips = torch.zeros(1, 5, 2)
+        tips[0, 1] = torch.tensor([0., 0.])
+        tips[0, 2] = torch.tensor([0., 1.])
+        force = torch.tensor([[0., 1., 2., .01, 0.]])
+        angle, pair = finger_pair_frame(tips, force)
+        self.assertEqual(int(pair), 5 * 1 + 2)
+        self.assertAlmostEqual(float(angle), math.pi / 2, places=5)
+        _, pair = finger_pair_frame(tips, torch.tensor([[0., 1., 0., 0., 0.]]))
+        self.assertEqual(int(pair), -1)
+
+    def test_twist_with_same_pair_earns_nothing(self):
+        delta = torch.tensor([.2, .2, .2])
+        angle = torch.tensor([.2, .2, .2])
+        pair = torch.tensor([7, 8, -1])
+        previous = torch.zeros(3)
+        previous_pair = torch.tensor([7, 7, -1])
+        out = relative_rotation_increment(delta, 1, angle, pair, previous, previous_pair)
+        torch.testing.assert_close(out, torch.tensor([0., .2, .2]))
+
+    def test_pen_turning_past_still_fingers_is_credited(self):
+        out = relative_rotation_increment(torch.tensor([.3]), 1, torch.tensor([1.]), torch.tensor([7]),
+                                          torch.tensor([1.]), torch.tensor([7]))
+        torch.testing.assert_close(out, torch.tensor([.3]))
 
 
 if __name__ == "__main__":

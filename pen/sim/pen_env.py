@@ -9,6 +9,7 @@ retained for scene lifecycle compatibility; MPC does not use its observation or 
 from __future__ import annotations
 
 import json
+import os
 import math
 from pathlib import Path
 
@@ -38,9 +39,9 @@ from spec import (
     SIM_DT,
 )
 
-GRASP = json.loads(
-    (Path(__file__).parent / "grasp.json").read_text()
-)  # settled "gathered" fingertip grasp, nominal pen
+# Default: the FingerPass start grasp (pen clamped between index and middle finger, thumb parked).
+# PEN_GRASP selects another grasp file.
+GRASP = json.loads(Path(os.environ.get("PEN_GRASP") or Path(__file__).parent / "grasp_slot12.json").read_text())
 CONTACT_N = 0.01  # N, a finger "touches" the pen above this force (the 10 g pen weighs 0.098 N)
 SENSOR_BODIES = (
     ["right_hand_C_MC", "right_thumb_MC", "right_thumb_PP", "right_thumb_DP", "right_thumb_elastomer"]
@@ -103,6 +104,8 @@ class PenSpinEnv(DirectRLEnv):
         names = self.robot.body_names
         self.tip_frames = torch.tensor([names.index(f"right_{f}_fingertip") for f in FINGERS], device=dev)
         self.grasp_q = torch.tensor(GRASP["q"], device=dev)
+        self.grasp_targets = torch.tensor(GRASP.get("targets", GRASP["q"]), device=dev)
+        self.gap_grasp = GRASP.get("grasp") == "gap12"
         self.grasp_pen_pos = torch.tensor(GRASP["pen_pos"], device=dev)  # world frame of the MuJoCo scene
         self.grasp_pen_quat = torch.tensor(GRASP["pen_quat"], device=dev)
 
@@ -302,9 +305,9 @@ class PenSpinEnv(DirectRLEnv):
         root[:, 3:7] = pen_quat
         self.pen.write_root_state_to_sim(root, env_ids=env_ids)
 
-    def settle(self, env_ids, q, pos, quat):
+    def settle(self, env_ids, q, pos, quat, targets=None):
         """Hold the commanded grasp and let the pen come to rest under the simulated physics."""
-        self._write_state(env_ids, q, q, pos, quat)
+        self._write_state(env_ids, q, q if targets is None else targets, pos, quat)
         for _ in range(int(self.cfg.settle_s / SIM_DT)):
             self.scene.write_data_to_sim()
             self.sim.step(render=False)
@@ -322,6 +325,11 @@ class PenSpinEnv(DirectRLEnv):
             "tips3": tips >= 3,
             "no_palm": palm[env_ids] < CONTACT_N,
         }
+        if self.gap_grasp:
+            # A woven clamp jitters about the pen's own axis; require the clamp itself instead.
+            checks = {"height": checks["height"], "tilt": tilt < 25, "no_palm": checks["no_palm"],
+                      "index": per[env_ids, 1] > CONTACT_N, "middle": per[env_ids, 2] > CONTACT_N,
+                      "no_thumb": per[env_ids, 0] < CONTACT_N}
         valid = torch.stack(list(checks.values())).all(0)
         print(
             "[settle]",

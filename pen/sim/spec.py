@@ -5,7 +5,8 @@ import os
 from pathlib import Path
 
 # Official Sharpa Wave assets, commit 0d447b6889e6d993758169dfc0aa75ee9f6ad8d7
-SHARPA_ROOT = Path(os.environ.get("SHARPA_ROOT", Path.home() / "code/library/sharpa-urdf-usd-xml"))
+# Default location: third_party/sharpa-urdf-usd-xml in this repository (fetched by setup.sh).
+SHARPA_ROOT = Path(os.environ.get("SHARPA_ROOT", Path(__file__).resolve().parents[2] / "third_party/sharpa-urdf-usd-xml"))
 HAND_DIR = SHARPA_ROOT / "wave_01/right_sharpa_wave"
 HAND_USD = HAND_DIR / "right_sharpa_wave.usda"
 HAND_MJCF = HAND_DIR / "right_sharpa_wave.xml"
@@ -46,6 +47,11 @@ HAND_POS = (0.0, 0.0, 0.5)
 GRAVITY = 9.81
 # The pen is a capsule lying along its local long axis. length is the total tip-to-tip length.
 PEN = {"length": 0.140, "radius": 0.0045, "mass": 0.010}
+# Optional overrides for testing other pens (metres, kg): PEN_LENGTH, PEN_RADIUS, PEN_MASS.
+import os as _os
+for _key in ("length", "radius", "mass"):
+    if _os.environ.get("PEN_" + _key.upper()):
+        PEN[_key] = float(_os.environ["PEN_" + _key.upper()])
 FRICTION = 1.0  # static and dynamic, hand and pen, combine mode "average"
 
 SIM_DT = 1 / 240

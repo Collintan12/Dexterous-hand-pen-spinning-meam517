@@ -20,13 +20,13 @@ definition, and a looping RL tracking policy trained on it.
 - `pens/` — tests with other pen lengths, radii and masses, and the per-pen fine-tuned policies (see pens/README.md).
 - `definition_check.txt` — the definition D1–D8 and per-pass verdicts (MPC chain and RL env00; checked with
   FP_TURN_MIN=120 because the tracker carries each pass's offset from 180 deg into the next pass).
-- `code/` — snapshot of pen/mpc, pen/rl, pen/sim, launch scripts, the hardware watchdog, and `tracked_changes.patch`.
+- Code: the repository itself (`pen/mpc`, `pen/rl`, `pen/sim`, `tools/`).
 
 ## What changed from v2
 - Planner: one process with `--population 1024` (two concurrent planners are ~3x slower each).
 - `--receiver-weight 100 --receiver-return-only`: on the return passes the finger that takes the pen next is kept
   in the index finger's ready posture (the v2 return pass stalled because the index finger was curled into the palm).
-- Search config (EXTRA for stitch2.py):
+- Search config (EXTRA for pen/mpc/stitch.py):
   `--path-tilt-weight 30 --path-tilt-reference-deg 35 --turn-cap-deg 195 --pass-turn-deg 150 --tracker-reset-block 116
    --pivot-weight 2000 --pulse-fraction 0.4 --population 1024 --receiver-weight 100 --receiver-return-only`
 
