@@ -1,0 +1,28 @@
+FingerPass (pen-spinning notation, 1=index 2=middle 3=ring 4=pinky; thumb not involved)
+ D1 order     the pen visits the finger gaps 12 -> 23 -> 34 -> 23 -> 12 (one round), nothing skipped
+ D2 half turn each pass turns the pen about half a revolution (120..270 deg) around the finger the two
+              gaps share; outbound passes turn one way, return passes turn back the other way
+ D3 flat      the pen stays roughly in the plane across the fingers (tilt <= 45 deg), it never stands up
+ D4 pivot     the pen stays on the shared finger while it turns (shaft within 25 mm of it, i.e. at most ~1 cm of air) and that
+              finger sits near the pen's middle (within 55 mm of the midpoint)
+ D5 no thumb  the thumb does not touch the pen
+ D6 fluent    a pass takes <= 2.5 s, with <= 1.0 s of standing still and <= 45 deg of turning back
+ D7 clean     no drop, penetration <= 1.5 mm
+ D8 closed    after a round the pen is back at its start heading (within 30 deg)
+== saved/fingerpass-v1-20261203/mpc_replay_with_video  24.02 s  dropped=False  penetration=2.55 mm  ['D7-penetration']
+  pass 1 12->23 @ 6.35s dur 6.35s turn   136 back 108 tilt  53 pivot gap  15.0mm off  48mm idle 2.57s thumb 2  FAIL D3,D6
+  pass 2 23->34 @ 8.45s dur 2.10s turn   272 back  70 tilt  28 pivot gap  20.5mm off  46mm idle 0.72s thumb 0  FAIL D2,D6
+  pass 3 34->23 @10.05s dur 1.60s turn   189 back   3 tilt  26 pivot gap  14.4mm off  14mm idle 0.37s thumb 0  OK
+  pass 4 23->12 @11.55s dur 1.50s turn   224 back  42 tilt  41 pivot gap  14.7mm off  54mm idle 0.15s thumb 0  OK
+  pass 5 12->23 @12.82s dur 1.27s turn   124 back  36 tilt  25 pivot gap  14.6mm off  19mm idle 0.67s thumb 0  OK
+  pass 6 23->34 @14.30s dur 1.48s turn   242 back  13 tilt  28 pivot gap  15.5mm off  17mm idle 0.48s thumb 0  OK
+  pass 7 34->23 @16.15s dur 1.85s turn   154 back  17 tilt  29 pivot gap  14.9mm off  18mm idle 0.58s thumb 0  OK
+  pass 8 23->12 @17.57s dur 1.42s turn   140 back   5 tilt  31 pivot gap  28.9mm off  32mm idle 0.52s thumb 0  FAIL D4
+  pass 9 12->23 @19.70s dur 2.13s turn   125 back   6 tilt  30 pivot gap  16.0mm off  43mm idle 0.93s thumb 0  OK
+  pass 10 23->34 @20.95s dur 1.25s turn   135 back  12 tilt  37 pivot gap  14.9mm off  18mm idle 0.42s thumb 0  OK
+  pass 11 34->23 @22.27s dur 1.32s turn   136 back  45 tilt  33 pivot gap  18.2mm off  16mm idle 0.33s thumb 0  OK
+  pass 12 23->12 @23.40s dur 1.13s turn   235 back  19 tilt  30 pivot gap  15.6mm off  44mm idle 0.22s thumb 0  OK
+  round 1 ends 11.55 s, heading closure 6.0 deg: FAIL D2,D3,D6
+  round 2 ends 17.57 s, heading closure 72.0 deg: FAIL D4,D8
+  round 3 ends 23.4 s, heading closure 111.0 deg: FAIL D8
+  completed rounds 3, clean rounds 0; slots/0.1s 1111111x11112x121xxxx1xxxxxxx20x100001xx010xxx101xx0101111102222222xx222x22200000x30333x00023233x30x222222xxx2220xx10xx222xxx1x2223220220x3333033x3x2x3xx000xx01022xxx20xxx0122111111111xxxx22023x1222xx21xxx3000332x33000330222222222x11x1111xxx

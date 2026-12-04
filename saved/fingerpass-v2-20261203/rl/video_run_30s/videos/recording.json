@@ -1,0 +1,43 @@
+{
+  "renderer": "Isaac Sim RTX",
+  "source": "live actor cameras",
+  "replay": false,
+  "width": 720,
+  "height": 720,
+  "fps": 60,
+  "frames": 1801,
+  "simulation_duration_s": 30.0,
+  "frame_time": "frame_index * control_dt; includes initial settled state",
+  "planning_wait_in_video": false,
+  "views": {
+    "close": {
+      "file": "trial000_seed0_isaac_close.mp4",
+      "prim_path": "/World/Recording/close",
+      "eye": [
+        -0.11815783798694611,
+        -0.25104631438851355,
+        0.7653066778182983
+      ],
+      "target": [
+        0.10184216201305389,
+        -0.021046314388513565,
+        0.5153066778182983
+      ]
+    },
+    "top": {
+      "file": "trial000_seed0_isaac_top.mp4",
+      "prim_path": "/World/Recording/top",
+      "eye": [
+        0.10084216201305389,
+        -0.021046314388513565,
+        0.9153066778182983
+      ],
+      "target": [
+        0.10184216201305389,
+        -0.021046314388513565,
+        0.5153066778182983
+      ]
+    }
+  },
+  "lighting": "Dome light, intensity 1000, color (0.8, 0.8, 0.8), black background"
+}

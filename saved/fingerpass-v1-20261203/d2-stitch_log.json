@@ -1,0 +1,415 @@
+[
+ {
+  "run": "/home/linyue/Desktop/517new/runs/fingerpass-true12-20261203/ret-seg3-seed702",
+  "passes": [
+   {
+    "time_s": 6.35,
+    "slot": 2,
+    "turned_deg": 135.64613623710588
+   },
+   {
+    "time_s": 8.45,
+    "slot": 3,
+    "turned_deg": 271.60622894960056
+   },
+   {
+    "time_s": 10.05,
+    "slot": 2,
+    "turned_deg": 189.15192574201816
+   },
+   {
+    "time_s": 11.55,
+    "slot": 1,
+    "turned_deg": 223.97843194250953
+   }
+  ]
+ },
+ {
+  "run": "/home/linyue/Desktop/517new/runs/fingerpass-true12-20261203/d2-seg5-seed1103",
+  "passes": [
+   {
+    "time_s": 6.35,
+    "slot": 2,
+    "turned_deg": 135.64613623710588
+   },
+   {
+    "time_s": 8.45,
+    "slot": 3,
+    "turned_deg": 271.60622894960056
+   },
+   {
+    "time_s": 10.05,
+    "slot": 2,
+    "turned_deg": 189.15192574201816
+   },
+   {
+    "time_s": 11.55,
+    "slot": 1,
+    "turned_deg": 223.97843194250953
+   },
+   {
+    "time_s": 12.816666666666666,
+    "slot": 2,
+    "turned_deg": 124.35213157654465
+   }
+  ],
+  "rounds": 2
+ },
+ {
+  "run": "/home/linyue/Desktop/517new/runs/fingerpass-true12-20261203/d2-seg6-seed1107",
+  "passes": [
+   {
+    "time_s": 6.35,
+    "slot": 2,
+    "turned_deg": 135.64613623710588
+   },
+   {
+    "time_s": 8.45,
+    "slot": 3,
+    "turned_deg": 271.60622894960056
+   },
+   {
+    "time_s": 10.05,
+    "slot": 2,
+    "turned_deg": 189.15192574201816
+   },
+   {
+    "time_s": 11.55,
+    "slot": 1,
+    "turned_deg": 223.97843194250953
+   },
+   {
+    "time_s": 12.816666666666666,
+    "slot": 2,
+    "turned_deg": 124.35213157654465
+   },
+   {
+    "time_s": 14.3,
+    "slot": 3,
+    "turned_deg": 241.79122378844428
+   }
+  ],
+  "rounds": 2
+ },
+ {
+  "run": "/home/linyue/Desktop/517new/runs/fingerpass-true12-20261203/d2-seg7-seed1110",
+  "passes": [
+   {
+    "time_s": 6.35,
+    "slot": 2,
+    "turned_deg": 135.64613623710588
+   },
+   {
+    "time_s": 8.45,
+    "slot": 3,
+    "turned_deg": 271.60622894960056
+   },
+   {
+    "time_s": 10.05,
+    "slot": 2,
+    "turned_deg": 189.15192574201816
+   },
+   {
+    "time_s": 11.55,
+    "slot": 1,
+    "turned_deg": 223.97843194250953
+   },
+   {
+    "time_s": 12.816666666666666,
+    "slot": 2,
+    "turned_deg": 124.35213157654465
+   },
+   {
+    "time_s": 14.3,
+    "slot": 3,
+    "turned_deg": 241.79122378844428
+   },
+   {
+    "time_s": 16.15,
+    "slot": 2,
+    "turned_deg": 154.26340142386306
+   }
+  ],
+  "rounds": 2
+ },
+ {
+  "run": "/home/linyue/Desktop/517new/runs/fingerpass-true12-20261203/d2-seg8-seed1121",
+  "passes": [
+   {
+    "time_s": 6.35,
+    "slot": 2,
+    "turned_deg": 135.64613623710588
+   },
+   {
+    "time_s": 8.45,
+    "slot": 3,
+    "turned_deg": 271.60622894960056
+   },
+   {
+    "time_s": 10.05,
+    "slot": 2,
+    "turned_deg": 189.15192574201816
+   },
+   {
+    "time_s": 11.55,
+    "slot": 1,
+    "turned_deg": 223.97843194250953
+   },
+   {
+    "time_s": 12.816666666666666,
+    "slot": 2,
+    "turned_deg": 124.35213157654465
+   },
+   {
+    "time_s": 14.3,
+    "slot": 3,
+    "turned_deg": 241.79122378844428
+   },
+   {
+    "time_s": 16.15,
+    "slot": 2,
+    "turned_deg": 154.26340142386306
+   },
+   {
+    "time_s": 17.566666666666666,
+    "slot": 1,
+    "turned_deg": 140.24554464305743
+   }
+  ],
+  "rounds": 5
+ },
+ {
+  "run": "/home/linyue/Desktop/517new/runs/fingerpass-true12-20261203/d2-seg9-seed1125",
+  "passes": [
+   {
+    "time_s": 6.35,
+    "slot": 2,
+    "turned_deg": 135.64613623710588
+   },
+   {
+    "time_s": 8.45,
+    "slot": 3,
+    "turned_deg": 271.60622894960056
+   },
+   {
+    "time_s": 10.05,
+    "slot": 2,
+    "turned_deg": 189.15192574201816
+   },
+   {
+    "time_s": 11.55,
+    "slot": 1,
+    "turned_deg": 223.97843194250953
+   },
+   {
+    "time_s": 12.816666666666666,
+    "slot": 2,
+    "turned_deg": 124.35213157654465
+   },
+   {
+    "time_s": 14.3,
+    "slot": 3,
+    "turned_deg": 241.79122378844428
+   },
+   {
+    "time_s": 16.15,
+    "slot": 2,
+    "turned_deg": 154.26340142386306
+   },
+   {
+    "time_s": 17.566666666666666,
+    "slot": 1,
+    "turned_deg": 140.24554464305743
+   },
+   {
+    "time_s": 19.7,
+    "slot": 2,
+    "turned_deg": 124.9588982616519
+   }
+  ],
+  "rounds": 2
+ },
+ {
+  "run": "/home/linyue/Desktop/517new/runs/fingerpass-true12-20261203/d2-seg10-seed1128",
+  "passes": [
+   {
+    "time_s": 6.35,
+    "slot": 2,
+    "turned_deg": 135.64613623710588
+   },
+   {
+    "time_s": 8.45,
+    "slot": 3,
+    "turned_deg": 271.60622894960056
+   },
+   {
+    "time_s": 10.05,
+    "slot": 2,
+    "turned_deg": 189.15192574201816
+   },
+   {
+    "time_s": 11.55,
+    "slot": 1,
+    "turned_deg": 223.97843194250953
+   },
+   {
+    "time_s": 12.816666666666666,
+    "slot": 2,
+    "turned_deg": 124.35213157654465
+   },
+   {
+    "time_s": 14.3,
+    "slot": 3,
+    "turned_deg": 241.79122378844428
+   },
+   {
+    "time_s": 16.15,
+    "slot": 2,
+    "turned_deg": 154.26340142386306
+   },
+   {
+    "time_s": 17.566666666666666,
+    "slot": 1,
+    "turned_deg": 140.24554464305743
+   },
+   {
+    "time_s": 19.7,
+    "slot": 2,
+    "turned_deg": 124.9588982616519
+   },
+   {
+    "time_s": 20.95,
+    "slot": 3,
+    "turned_deg": 134.99224124672554
+   }
+  ],
+  "rounds": 2
+ },
+ {
+  "run": "/home/linyue/Desktop/517new/runs/fingerpass-true12-20261203/d2-seg11-seed1132",
+  "passes": [
+   {
+    "time_s": 6.35,
+    "slot": 2,
+    "turned_deg": 135.64613623710588
+   },
+   {
+    "time_s": 8.45,
+    "slot": 3,
+    "turned_deg": 271.60622894960056
+   },
+   {
+    "time_s": 10.05,
+    "slot": 2,
+    "turned_deg": 189.15192574201816
+   },
+   {
+    "time_s": 11.55,
+    "slot": 1,
+    "turned_deg": 223.97843194250953
+   },
+   {
+    "time_s": 12.816666666666666,
+    "slot": 2,
+    "turned_deg": 124.35213157654465
+   },
+   {
+    "time_s": 14.3,
+    "slot": 3,
+    "turned_deg": 241.79122378844428
+   },
+   {
+    "time_s": 16.15,
+    "slot": 2,
+    "turned_deg": 154.26340142386306
+   },
+   {
+    "time_s": 17.566666666666666,
+    "slot": 1,
+    "turned_deg": 140.24554464305743
+   },
+   {
+    "time_s": 19.7,
+    "slot": 2,
+    "turned_deg": 124.9588982616519
+   },
+   {
+    "time_s": 20.95,
+    "slot": 3,
+    "turned_deg": 134.99224124672554
+   },
+   {
+    "time_s": 22.266666666666666,
+    "slot": 2,
+    "turned_deg": 135.55668807973538
+   }
+  ],
+  "rounds": 2
+ },
+ {
+  "run": "/home/linyue/Desktop/517new/runs/fingerpass-true12-20261203/d2-seg12-seed1137",
+  "passes": [
+   {
+    "time_s": 6.35,
+    "slot": 2,
+    "turned_deg": 135.64613623710588
+   },
+   {
+    "time_s": 8.45,
+    "slot": 3,
+    "turned_deg": 271.60622894960056
+   },
+   {
+    "time_s": 10.05,
+    "slot": 2,
+    "turned_deg": 189.15192574201816
+   },
+   {
+    "time_s": 11.55,
+    "slot": 1,
+    "turned_deg": 223.97843194250953
+   },
+   {
+    "time_s": 12.816666666666666,
+    "slot": 2,
+    "turned_deg": 124.35213157654465
+   },
+   {
+    "time_s": 14.3,
+    "slot": 3,
+    "turned_deg": 241.79122378844428
+   },
+   {
+    "time_s": 16.15,
+    "slot": 2,
+    "turned_deg": 154.26340142386306
+   },
+   {
+    "time_s": 17.566666666666666,
+    "slot": 1,
+    "turned_deg": 140.24554464305743
+   },
+   {
+    "time_s": 19.7,
+    "slot": 2,
+    "turned_deg": 124.9588982616519
+   },
+   {
+    "time_s": 20.95,
+    "slot": 3,
+    "turned_deg": 134.99224124672554
+   },
+   {
+    "time_s": 22.266666666666666,
+    "slot": 2,
+    "turned_deg": 135.55668807973538
+   },
+   {
+    "time_s": 23.4,
+    "slot": 1,
+    "turned_deg": 235.06557749386775
+   }
+  ],
+  "rounds": 2
+ }
+]
