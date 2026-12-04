@@ -126,6 +126,9 @@ $ISAAC_PY rl/train_track.py --reference ../saved/fingerpass-v3-20261203/rl/ref_v
 **4. 换一支笔**：在命令前加 `PEN_RADIUS=0.0055`、`PEN_LENGTH=0.18` 或 `PEN_MASS=0.02`（米、千克），
 对应的策略在 `saved/fingerpass-v3-20261203/pens/`。
 
+**5. 重放规划出的参考回合、或用 iCEM 重新搜**：见报告第 12 节的命令。存档的规划指令链可以原样重放并逐块核对状态。
+
+以上五项都在一份全新克隆上实测通过（安装脚本、单元测试、策略评测、训练、规划与重放）。
 用 iCEM 重新搜参考回合、打磨和鲁棒化训练、换笔微调的完整命令见报告[第 12 节](docs/FINGERPASS_REPORT.md#12-复现命令)。
 
 ## 仓库结构

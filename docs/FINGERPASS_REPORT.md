@@ -575,6 +575,19 @@ v1 的存档、早期“任务奖励从零学”的强化学习环境、拇指�
 FP_TURN_MIN=120 FP_TURN_MAX=225 $ISAAC_PY pen/mpc/fingerpass_check.py --definition RUN_DIR
 ```
 
+**原样重放存档的 v3 规划指令链**（验证规划结果可复现：逐块核对状态，约 4 分钟，应得到 8 次传递，
+时间为 12.57 / 13.38 / 15.28 / 17.52 / 18.85 / 19.68 / 20.65 / 21.67 s）
+
+```bash
+./run.sh continuous runs/replay 0 --fast-runtime --thumb-noise-scale 0 --pen-speed-weight 20 \
+    --path-drift-weight 200 --population 1024 --generations 3 --fingerpass-weight 60 --posture-weight 20 \
+    --centre-x-weight 1000 --pen-sag-weight 2000 --path-tilt-weight 30 --path-tilt-reference-deg 35 \
+    --turn-cap-deg 195 --pass-turn-deg 150 --tracker-reset-block 116 --pivot-weight 2000 --pulse-fraction 0.4 \
+    --receiver-weight 100 --receiver-return-only --seed 2815 --seconds 21.9 --no-record-video \
+    --thumb-return-prefix saved/fingerpass-v3-20261203/mpc_chain_r4-seg8-seed2815 219
+FP_TURN_MIN=120 FP_TURN_MAX=225 $ISAAC_PY pen/mpc/fingerpass_check.py runs/replay
+```
+
 **搜参考回合（分段拼接）**：从某条已有指令链的第 4 次传递之后接着搜到第 8 次
 
 ```bash
