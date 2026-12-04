@@ -1,249 +1,267 @@
-# Sharpa Wave 灵巧手 FingerPass 转笔：完整技术报告
+**English** | [简体中文](FINGERPASS_REPORT.zh-CN.md)
 
-日期：2026-12-04　｜　分支：`codex/icem-baseline-20261111`　｜　环境：Isaac Lab / PhysX（仿真，未上真机）
+# FingerPass Pen Spinning on the Sharpa Wave Hand: Full Technical Report
 
-本报告说明我们做了什么、怎么一步步调通的、代码怎么组织、用了什么算法、实验怎么搭、结果如何。
-所有数字都来自仓库里存档的评测数据（`saved/fingerpass-v2-20261203/`、`saved/fingerpass-v3-20261203/`），没达标的地方单独列在第 10 节。
+Date: 2026-12-04　|　Environment: Isaac Lab / PhysX (simulation, not run on hardware)
 
----
-
-## 目录
-
-1. [一页总结](#1-一页总结)
-2. [任务与动作定义](#2-任务与动作定义)
-3. [整体方法](#3-整体方法)
-4. [仿真与实验架构](#4-仿真与实验架构)
-5. [参考动作怎么来的：iCEM 采样规划](#5-参考动作怎么来的icem-采样规划)
-6. [分段拼接：从单次传递到完整回合](#6-分段拼接从单次传递到完整回合)
-7. [闭环策略怎么来的：PPO 跟踪参考动作](#7-闭环策略怎么来的ppo-跟踪参考动作)
-8. [调试过程：每一步卡在哪、怎么解决的](#8-调试过程每一步卡在哪怎么解决的)
-9. [结果](#9-结果)
-10. [没达标的地方与局限](#10-没达标的地方与局限)
-11. [代码结构](#11-代码结构)
-12. [复现命令](#12-复现命令)
-13. [参考文献与资料](#13-参考文献与资料)
+This report explains what we did, how it was debugged step by step, how the code is organised, which algorithms are
+used, how the experiments are set up, and what the results are. Every number comes from the evaluation data archived
+in this repository (`saved/fingerpass-v2-20261203/`, `saved/fingerpass-v3-20261203/`). What does not meet the bar is
+listed separately in section 10.
 
 ---
 
-## 1. 一页总结
+## Contents
 
-**任务**：让 Sharpa Wave 灵巧手做转笔里的 FingerPass。按转笔记号 1=食指、2=中指、3=无名指、4=小指，
-笔依次待在指缝 12 → 23 → 34 → 23 → 12，算一个回合；每次传递笔绕两个指缝共用的那根手指转大约半圈；
-大拇指不参与。
+1. [One-page summary](#1-one-page-summary)
+2. [Task and motion definition](#2-task-and-motion-definition)
+3. [Overall method](#3-overall-method)
+4. [Simulation and experiment architecture](#4-simulation-and-experiment-architecture)
+5. [Where the reference comes from: iCEM sampling-based planning](#5-where-the-reference-comes-from-icem-sampling-based-planning)
+6. [Stitching: from single passes to a full round](#6-stitching-from-single-passes-to-a-full-round)
+7. [Where the closed-loop policy comes from: PPO tracking the reference](#7-where-the-closed-loop-policy-comes-from-ppo-tracking-the-reference)
+8. [Debugging log: where each step got stuck and how it was solved](#8-debugging-log-where-each-step-got-stuck-and-how-it-was-solved)
+9. [Results](#9-results)
+10. [Shortfalls and limits](#10-shortfalls-and-limits)
+11. [Code structure](#11-code-structure)
+12. [Reproduction commands](#12-reproduction-commands)
+13. [References and resources](#13-references-and-resources)
 
-**方法**（两段式）：
+---
 
-1. **iCEM 采样规划（MPC，无学习）** 搜出一条合格的参考回合。规划器一次只能做成一次传递，
-   所以把已做成的传递原样重放、逐段往后拼。
-2. **PPO 强化学习** 跟踪这条参考回合：策略只在参考关节目标上输出小修正量，学会稳住，并把一个回合
-   首尾相接地循环下去。
+## 1. One-page summary
 
-**结果**（推荐版本 v3 鲁棒版，`saved/fingerpass-v3-20261203/rl/model_v3c_robust_2497.pt`）：
+**Task.** Make the Sharpa Wave dexterous hand perform the pen-spinning trick FingerPass. In pen-spinning notation
+1 = index, 2 = middle, 3 = ring, 4 = pinky finger. The pen rests in the finger gaps 12 → 23 → 34 → 23 → 12 in turn,
+which is one round. On each pass the pen swings about half a turn around the finger the two gaps share. The thumb is
+not involved.
 
-| 指标 | v2 | v3 鲁棒版 |
+**Method** (two stages):
+
+1. **iCEM sampling-based planning (MPC, no learning)** finds one valid reference round. The planner can only complete
+   one pass at a time, so accepted passes are replayed exactly and the round is stitched segment by segment.
+2. **PPO reinforcement learning** tracks this reference round: the policy outputs only a small residual on the
+   reference joint targets, learns to stay on the motion, and chains the end of one round into the start of the next.
+
+**Results** (recommended version: v3 robust, `saved/fingerpass-v3-20261203/rl/model_v3c_robust_2497.pt`):
+
+| Metric | v2 | v3 robust |
 |---|---|---|
-| 每回合用时 | 5.9 s | 4.2 s |
-| 完全符合定义的传递比例 | 74%（打磨后 84%） | 99.7% |
-| 5 分钟长评测 | 32/32 个环境，1600 个回合，0 次掉笔 | 62/64 个环境，4452 个回合，2 次掉笔 |
-| 笔的质量、摩擦 ±30% | 32/32 不掉笔（60 s） | 32/32 不掉笔（120 s） |
-| 换笔（粗、细、长、重 2 倍、重 4 倍） | 未测 | 各微调 15 分钟后 158/160 不掉笔 |
+| Time per round | 5.9 s | 4.2 s |
+| Passes meeting the full definition | 74 % (84 % after polishing) | 99.7 % |
+| 5-minute long run | 32/32 environments, 1,600 rounds, no drop | 62/64 environments, 4,452 rounds, 2 drops |
+| Pen mass and friction ±30 % | 32/32 without a drop (60 s) | 32/32 without a drop (120 s) |
+| Other pens (thicker, thinner, longer, 2× and 4× heavier) | not tested | 158/160 without a drop after 15 min of fine-tuning each |
 
-![一个回合的关键帧](../saved/fingerpass-v3-20261203/showcase/fingerpass_one_round_keyframes.png)
+![Keyframes of one round](../saved/fingerpass-v3-20261203/showcase/fingerpass_one_round_keyframes.png)
 
-视频：[`saved/fingerpass-v3-20261203/showcase/fingerpass_showcase.mp4`](../saved/fingerpass-v3-20261203/showcase/fingerpass_showcase.mp4)
-（前 25 秒连续 6 个回合，后 13 秒六种笔同屏）。
+Video: [`saved/fingerpass-v3-20261203/showcase/fingerpass_showcase.mp4`](../saved/fingerpass-v3-20261203/showcase/fingerpass_showcase.mp4)
+(25 s with 6 consecutive rounds, then 13 s with six pens side by side).
 
 ---
 
-## 2. 任务与动作定义
+## 2. Task and motion definition
 
-最初的目标是“大拇指参与的连续转笔”，后来改成标准 FingerPass（参考教学视频 bilibili BV1YG411x7fk 第 17 集），
-并约定：只改动作，机械手的朝向、位置和物理参数不变。
+The original goal was continuous pen spinning with the thumb. It was later changed to the standard FingerPass
+(following a tutorial video, bilibili BV1YG411x7fk, part 17), with one constraint: only the motion changes; the hand's
+orientation, position and physical parameters stay as they were.
 
-“动作对不对”一开始只能靠看视频判断，容易各说各话，中间还出现过把更差的版本当成更好的情况。
-所以先把定义写成 8 条可以自动检查的规则，实现在 `pen/mpc/fingerpass_check.py`，之后每个候选动作、
-每版策略都过这套检查，再加人工逐帧看视频。
+At first, "is the motion right" could only be judged by watching videos, which led to disagreement, and at one point a
+worse version was mistaken for a better one. So the definition was first written as eight rules that can be checked
+automatically, implemented in `pen/mpc/fingerpass_check.py`. Every candidate motion and every policy version goes
+through this check, in addition to a frame-by-frame look at the video.
 
-| 编号 | 规则 | 判据 |
+| Rule | Meaning | Criterion |
 |---|---|---|
-| D1 顺序 | 笔依次经过指缝 12 → 23 → 34 → 23 → 12，不跳缝 | 每次确认的指缝等于序列里的下一个 |
-| D2 半圈 | 每次传递绕共用手指转大约半圈；去程一个方向，回程反方向 | 单次转角在 120°–270°（v2 之后跟踪器要求 ≥150°，并把偏离 180° 的部分带到下一次） |
-| D3 平 | 笔不竖起来 | 笔轴与水平面夹角 ≤ 45° |
-| D4 支点 | 笔不离开共用手指，不被抛出去 | 笔杆到支点手指 ≤ 25 mm；支点在笔中点 ±55 mm 内；没有任何手指碰笔的时间 ≤ 0.15 s |
-| D5 无拇指 | 大拇指不碰笔 | 拇指接触帧数 ≤ 2 |
-| D6 流畅 | 不拖沓、不倒转 | 单次 ≤ 2.5 s；笔不转的时间 ≤ 1.0 s；倒转 ≤ 45° |
-| D7 干净 | 不掉笔，穿模小 | 无掉落；最大穿模 ≤ 1.5 mm |
-| D8 闭合 | 一个回合后笔回到起始朝向 | 朝向差 ≤ 30° |
+| D1 order | The pen visits the gaps 12 → 23 → 34 → 23 → 12 without skipping | each confirmed gap is the next one in the sequence |
+| D2 half turn | Each pass turns the pen about half a revolution around the shared finger; outbound one way, return the other way | turn per pass within 120°–270° (from v2 on, the tracker requires ≥ 150° and carries the offset from 180° into the next pass) |
+| D3 flat | The pen never stands up | angle between pen axis and the horizontal plane ≤ 45° |
+| D4 pivot | The pen stays on the shared finger and is not thrown | shaft within 25 mm of the pivot finger; pivot within ±55 mm of the pen's midpoint; time with no finger touching the pen ≤ 0.15 s |
+| D5 no thumb | The thumb does not touch the pen | thumb contact frames ≤ 2 |
+| D6 fluent | No dithering, no turning back | a pass takes ≤ 2.5 s; pen not rotating for ≤ 1.0 s; reverse rotation ≤ 45° |
+| D7 clean | No drop, little penetration | no drop; maximum penetration ≤ 1.5 mm |
+| D8 closed | After a round the pen is back at its start heading | heading difference ≤ 30° |
 
-**怎么判断笔在哪个指缝**（`pen/mpc/fingerpass_tools.py`）：
+**How the current gap is detected** (`pen/mpc/fingerpass_tools.py`):
 
-- 对每根手指的指节连线采样，找到离笔杆最近的点，看它在笔的上方还是下方，得到四根手指的“侧”
-  `sides ∈ {−1, 0, +1}⁴`（0 表示没够到笔杆）。
-- 相邻两指异侧的位置只有一处时，那一处就是当前指缝；全部同侧记为 0（笔躺在手上），多处异侧记为过渡态。
-- **传递确认**：目标指缝连续保持 6 个控制步（0.1 s），并且自上次确认以来笔转够了最小角度。
-  只让手指从笔上跨过去而笔不转，不算传递（早期出现过这种“假传递”）。
-- **方向**：去程（12→23→34）为正方向，回程反向。
-- **角度结转**（v2 起）：每次确认后把“已转角度 − 180°”带入下一次，这样多转或少转会被下一次补回，
-  回合朝向不会一圈圈漂走。
+- Points are sampled along each finger's phalanx segments; for the point closest to the shaft we record whether it is
+  above or below the pen. This gives the "side" of the four fingers, `sides ∈ {−1, 0, +1}⁴` (0: the finger does not
+  reach the shaft).
+- If exactly one pair of adjacent fingers is on opposite sides, that pair is the current gap. All on the same side
+  counts as 0 (pen lying on the hand); several changes count as a transitional state.
+- **Pass confirmation**: the target gap holds for 6 control steps (0.1 s) *and* the pen has turned by the minimum angle
+  since the last confirmation. Fingers hopping over a pen that does not turn is not a pass (this "fake pass" did occur
+  early on).
+- **Direction**: outbound (12→23→34) is positive, the return is the opposite direction.
+- **Carried angle** (from v2): after each confirmation, "turned angle − 180°" is carried into the next pass, so turning
+  too much or too little is compensated by the next pass and the round heading does not drift.
 
 ---
 
-## 3. 整体方法
+## 3. Overall method
 
 ```mermaid
 flowchart LR
-    A[动作定义 D1–D8<br/>自动检查器] --> B
-    B[iCEM 采样规划<br/>一次搜一次传递] --> C[分段拼接<br/>重放并核对 + 换种子搜下一段]
-    C --> D[参考回合<br/>60 Hz 关节目标 + 笔的轨迹]
-    D --> E[PPO 跟踪策略<br/>参考目标 + 残差]
-    E --> F[打磨与鲁棒化<br/>力/穿模/离手惩罚，随机化 ±30%]
-    F --> G[闭环评测<br/>32–64 个随机环境，定义检查]
-    A -.每个候选都检查.-> C
-    A -.每版策略都检查.-> G
+    A[Motion definition D1–D8<br/>automatic checker] --> B
+    B[iCEM sampling-based planning<br/>one pass at a time] --> C[Stitching<br/>verified replay + new seeds for the next pass]
+    C --> D[Reference round<br/>60 Hz joint targets + pen trajectory]
+    D --> E[PPO tracking policy<br/>reference targets + residual]
+    E --> F[Polishing and robustness<br/>force / penetration / free-flight penalties, ±30 % randomisation]
+    F --> G[Closed-loop evaluation<br/>32–64 randomised environments, definition check]
+    A -.every candidate is checked.-> C
+    A -.every policy is checked.-> G
 ```
 
-分工很明确：**规划负责“找到怎么做”，强化学习负责“稳稳地一直做”**。
+The division of labour is clear: **planning finds out how to do it, reinforcement learning does it reliably over and over**.
 
-- 规划能在完全没有示范的情况下找到接触丰富的动作，但它找到的是一条“每段挑最好的种子”拼出来的轨迹，
-  开环重放时对微小扰动很敏感，本身不是控制器。
-- 强化学习从零学这个动作学不出来（见第 8 节的 PPO v1：2600 万步学会了不掉笔，但一次传递都没做成）。
-  有了参考之后，问题从“探索”变成“跟踪”，45 分钟就能训出能循环的策略。
+- Planning can discover a contact-rich motion with no demonstration at all, but what it finds is one trajectory
+  stitched from the best seed of each segment. Replayed open loop it is very sensitive to tiny perturbations; it is not
+  a controller.
+- Reinforcement learning from scratch does not find this motion (see PPO v1 in section 8: 26 million steps taught it
+  not to drop the pen, but it never completed a single pass). With a reference, the problem changes from exploration to
+  tracking, and a looping policy trains in 45 minutes.
 
 ---
 
-## 4. 仿真与实验架构
+## 4. Simulation and experiment architecture
 
-### 4.1 仿真设置（`pen/sim/spec.py`, `pen/sim/pen_env.py`）
+### 4.1 Simulation setup (`pen/sim/spec.py`, `pen/sim/pen_env.py`)
 
-| 项 | 值 |
+| Item | Value |
 |---|---|
-| 仿真器 | Isaac Lab / PhysX（GPU） |
-| 机械手 | Sharpa Wave 右手，原始 USD 模型，22 个关节，掌心朝上固定 |
-| 笔 | 胶囊体，长 140 mm、半径 4.5 mm、质量 10 g；可用环境变量 `PEN_LENGTH / PEN_RADIUS / PEN_MASS` 换笔 |
-| 摩擦 | 手和笔静、动摩擦系数 1.0 |
-| 物理步长 | 240 Hz |
-| 控制频率 | 60 Hz（每个控制步 4 个物理步），关节位置目标控制 |
-| 起手 | `pen/sim/grasp_slot12.json`：笔夹在食指和中指之间（食指在下、中指在上各约 2.2 N），拇指伸开停在一边 |
+| Simulator | Isaac Lab / PhysX (GPU) |
+| Hand | Sharpa Wave right hand, original USD model, 22 joints, fixed palm up |
+| Pen | capsule, 140 mm long, 4.5 mm radius, 10 g; other pens via `PEN_LENGTH / PEN_RADIUS / PEN_MASS` |
+| Friction | static and dynamic coefficient 1.0 for hand and pen |
+| Physics step | 240 Hz |
+| Control rate | 60 Hz (4 physics steps per control step), joint position targets |
+| Start grasp | `pen/sim/grasp_slot12.json`: pen clamped between index and middle finger (index below, middle above, about 2.2 N each), thumb extended and parked |
 
-起手姿势是用 `pen/sim/find_gap_grasp.py` 并行采样 512 个手型、让物理稳定 1.5 秒后筛出来的。
+The start grasp was found with `pen/sim/find_gap_grasp.py`: 512 hand postures sampled in parallel, physics settled for
+1.5 s, then filtered.
 
-### 4.2 规划的进程结构（`pen/run_mpc.sh`, `pen/mpc/mpc_pen.py`）
+### 4.2 Process structure of the planner (`pen/run_mpc.sh`, `pen/mpc/mpc_pen.py`)
 
-一次规划运行是两个进程，通过文件交换数据：
+One planner run is two processes that exchange data through files:
 
 ```mermaid
 sequenceDiagram
-    participant A as 仿真进程 actor（1 个环境，真正执行）
-    participant P as 规划进程 planner（1024 个并行环境）
-    loop 每 0.1 s 的动作块
-        A->>P: request-NNNN.npz（关节、笔的状态，当前目标，跟踪器状态）
-        P->>P: 把 1024 个环境都设到这个状态，iCEM 3 代，每代滚动 0.8 s
-        P->>A: response-NNNN.json（最好的一条关键帧计划）
-        A->>A: 执行计划的前 0.1 s（6 个控制步），更新指缝跟踪器
+    participant A as actor (1 environment, actually executes)
+    participant P as planner (1024 parallel environments)
+    loop every 0.1 s action block
+        A->>P: request-NNNN.npz (joint and pen state, current targets, tracker state)
+        P->>P: set all 1024 environments to this state, 3 iCEM generations, 0.8 s rollouts
+        P->>A: response-NNNN.json (the best keyframe plan)
+        A->>A: execute the first 0.1 s (6 control steps), update the gap tracker
     end
 ```
 
-- 规划等待的时间不计入仿真时间，也不进视频，所以这不是实时控制器。
-- 每个 0.1 s 的请求和回复都落盘，这是后面“重放并核对”的依据。
+- Planning time is not part of simulation time and does not appear in the video, so this is not a real-time controller.
+- Every 0.1 s request and response is written to disk; this is what "verified replay" relies on later.
 
-### 4.3 实验层次
+### 4.3 Experiment layers
 
-| 层 | 脚本 | 作用 |
+| Layer | Script | Purpose |
 |---|---|---|
-| 单次规划运行 | `run.sh continuous OUT 0 [选项]` | 一个种子跑若干秒，可录像 |
-| 分段拼接 | `pen/mpc/stitch.py` | 重放已收下的动作，换种子搜下一次传递，过定义检查才收 |
-| 参考提取 | `pen/rl/build_reference.py` | 从拼好的轨迹里切出一个回合，存成 60 Hz 的参考 |
-| 训练 | `pen/rl/train_track.py` | PPO，4096 个并行环境 |
-| 评测 | `pen/rl/eval_track.py` | 16–64 个随机环境连续跑，逐环境写出轨迹并过定义检查；单环境可录像 |
-| 硬件看门狗 | `tools/watchdog.sh` | CPU ≥ 92°C 或显卡 ≥ 86°C 持续 30 s、内存 < 2 GB、硬盘 < 20 GB 时停掉全部实验；清理孤儿进程 |
+| Single planner run | `run.sh continuous OUT 0 [options]` | one seed for some seconds, optional video |
+| Stitching | `pen/mpc/stitch.py` | replay accepted motion, search the next pass with new seeds, accept only what passes the definition check |
+| Reference extraction | `pen/rl/build_reference.py` | cut one round out of the stitched trajectory as a 60 Hz reference |
+| Training | `pen/rl/train_track.py` | PPO, 4096 parallel environments |
+| Evaluation | `pen/rl/eval_track.py` | 16–64 randomised environments run continuously; per-environment trajectories and definition check; single-environment video |
+| Hardware watchdog | `tools/watchdog.sh` | stops all experiments when CPU ≥ 92 °C or GPU ≥ 86 °C for 30 s, memory < 2 GB or disk < 20 GB; reaps orphaned processes |
 
-### 4.4 两条实验纪律（都是踩坑换来的）
+### 4.4 Two rules for running experiments (both learned the hard way)
 
-1. **显卡上一次只跑一个规划进程，把并行环境数开大。** 两个规划进程抢显卡时每步 13.6 s；
-   单进程独占、1024 个环境时每步 4.2 s（试的动作多 4 倍，还快 3 倍）。加到 4096 没有额外收益。
-2. **录像、评测、训练不和规划叠着跑。** 叠着跑出现过显存耗尽和 CPU 95°C 触发看门狗。
+1. **Run one planner process on the GPU at a time and make its batch large.** Two planner processes sharing the GPU
+   took 13.6 s per step each; a single process with 1024 environments takes 4.2 s per step (4× the candidates, 3×
+   faster). Going to 4096 brought no further gain.
+2. **Do not run video recording, evaluation or training together with planning.** Doing so caused out-of-memory errors
+   and a CPU temperature of 95 °C that tripped the watchdog.
 
 ---
 
-## 5. 参考动作怎么来的：iCEM 采样规划
+## 5. Where the reference comes from: iCEM sampling-based planning
 
-实现：`pen/mpc/mpc_pen.py`（规划主循环和打分）、`pen/mpc/sampling.py`（采样）。
-iCEM 参考 Pinneri et al., CoRL 2020（论文在 `paper/pinneri21a.pdf`），这里是改写，不是原样移植。
+Implementation: `pen/mpc/mpc_pen.py` (planning loop and cost), `pen/mpc/sampling.py` (sampling).
+iCEM follows Pinneri et al., CoRL 2020 (paper in `paper/pinneri21a.pdf`); this is an adaptation, not a port.
 
-### 5.1 动作表示
+### 5.1 Action representation
 
-- 一条计划 = **4 个关键帧 × 22 个关节的目标角度**，每个关键帧管 12 个控制步（0.2 s），共 0.8 s 预测时域。
-- 关键帧之间线性插值成每步的关节目标。
-- 每次只执行前 6 个控制步（0.1 s），然后重新规划（滚动时域）。
+- A plan = **4 keyframes × 22 joint target angles**; each keyframe covers 12 control steps (0.2 s), giving a 0.8 s horizon.
+- Keyframes are linearly interpolated into per-step joint targets.
+- Only the first 6 control steps (0.1 s) are executed, then the planner replans (receding horizon).
 
-### 5.2 采样与更新（每 0.1 s 做一次）
+### 5.2 Sampling and update (once per 0.1 s)
 
-| 项 | 值 |
+| Item | Value |
 |---|---|
-| 种群 | 1024 条计划（早期 128、256） |
-| 代数 | 3 |
-| 初始标准差 | 每个关节 0.3 rad；侧摆关节减半；拇指噪声置 0（拇指不参与） |
-| 时间相关噪声 | 沿关键帧方向的有色噪声，功率谱 1/f^β，β = 2 |
-| 热启动 | 上一次的最优计划向前平移 0.1 s 作为均值 |
-| 保留位 | 第 0 条 = 当前均值（最后一代）或保持不动；第 1 条 = 目前最好的一条 |
-| 精英复用 | 上一步精英的 30% 平移后放回种群 |
-| 精英集 | 得分最高的 max(8, N/8) 条 |
-| 均值、标准差更新 | `mean ← 0.25·mean + 0.75·精英均值`；`std ← max(0.04, 0.25·std + 0.75·精英标准差)` |
-| 定向短推提议 | 种群的 40% 换成稀疏脉冲：只在当前指缝和目标指缝涉及的三根手指上选 1–3 个关节（屈伸、侧摆、近端指间），幅度 0.15–0.6 rad，时间上是高斯鼓包或保持的阶跃，叠加在当前均值上 |
+| Population | 1024 plans (128 and 256 earlier) |
+| Generations | 3 |
+| Initial standard deviation | 0.3 rad per joint; halved for abduction joints; thumb noise set to 0 (thumb not involved) |
+| Temporally correlated noise | coloured noise along the keyframe axis, power spectrum 1/f^β, β = 2 |
+| Warm start | the previous best plan shifted forward by 0.1 s is the new mean |
+| Reserved slots | slot 0 = current mean (last generation) or "hold still"; slot 1 = best plan so far |
+| Elite reuse | 30 % of the previous step's elites are shifted and put back into the population |
+| Elite set | the top max(8, N/8) plans |
+| Mean and std update | `mean ← 0.25·mean + 0.75·elite mean`; `std ← max(0.04, 0.25·std + 0.75·elite std)` |
+| Directed pulse proposals | 40 % of the population is replaced by sparse pulses: 1–3 joints (flexion, abduction, proximal interphalangeal) chosen only among the three fingers involved in the current and target gap, amplitude 0.15–0.6 rad, shaped in time as a Gaussian bump or a held step, added to the current mean |
 
-定向短推来自一次讨论（RoboPSer 的思路）：传递需要“一根手指推、另一根手指接”的配合，
-给 17 个关节同时加小噪声碰巧配合上的概率很低，所以让一部分样本只动少数相关关节、给一次短而有力的动作。
+The directed pulses came from a discussion of the RoboPSer paper: a pass needs "one finger pushes, another receives",
+and adding small noise to 17 joints at once rarely produces that coordination, so part of the population moves only a
+few relevant joints with one short, strong action.
 
-### 5.3 打分函数
+### 5.3 Cost function
 
-对每条候选计划，在并行物理里滚动 0.8 s 得到轨迹，然后打分。记：
+Each candidate plan is rolled out for 0.8 s in parallel physics and then scored. Notation:
 
-- `Δψ`：笔在目标方向上累计转过的角度（回程自动取反方向）。
-- `a` 笔轴单位向量，`p` 笔中心，`p_ref` 起手时笔中心，`pen` 穿模深度。
-- 下标 `end` 表示时域末端，`max`、`mean` 表示沿轨迹取最大、平均。
+- `Δψ`: cumulative pen rotation in the target direction (the return passes use the opposite direction automatically).
+- `a` pen axis unit vector, `p` pen centre, `p_ref` pen centre at the start grasp, `pen` penetration depth.
+- Subscript `end` means the end of the horizon; `max`, `mean` are taken along the rollout.
 
-**基础项（转笔与安全）**
+**Base terms (rotation and safety)**
 
 ```
-J =  20 · Δψ                                   # 转动奖励
-   + 0.15 · (接触笔的手指数)_end
-   − 5 · |v_pen|_end − 0.04 · |ω_pen|_end        # 末端别带着速度
-   − 2 · |a_z|_end                              # 末端别倾斜
-   − 500 · pen_max                              # 穿模
-   − 30 · max(0, ‖p_xy − p_ref,xy‖_end − 0.035)   # 末端别漂走
-   − 200 · max(0, max‖p_xy − p_ref,xy‖ − 0.035)   # 途中别漂走
-   − 20 · max(0, max|v_pen| − v_ref)             # 笔别飞
-   − 1000 · mean|p_x − p_ref,x|                  # 笔别沿手指方向滑走
-   − 2000 · max(0, 下沉 − 0.015)                 # 笔别掉进掌心
-   − 30 · max(0, asin(max|a_z|) − 35°)           # 途中别竖起来（弧度）
-   − 20 · mean‖q_target − q_grasp‖²（姿态关节）    # 手型别乱
-   − 1000 · [穿模 > 2 mm 或关节越限 > 0.05 rad]   # 不可行直接重罚
+J =  20 · Δψ                                   # rotation reward
+   + 0.15 · (number of fingers touching the pen)_end
+   − 5 · |v_pen|_end − 0.04 · |ω_pen|_end        # do not end with velocity
+   − 2 · |a_z|_end                              # do not end tilted
+   − 500 · pen_max                              # penetration
+   − 30 · max(0, ‖p_xy − p_ref,xy‖_end − 0.035)   # do not end far away
+   − 200 · max(0, max‖p_xy − p_ref,xy‖ − 0.035)   # do not drift on the way
+   − 20 · max(0, max|v_pen| − v_ref)             # do not throw the pen
+   − 1000 · mean|p_x − p_ref,x|                  # pen must not slide along the fingers
+   − 2000 · max(0, sag − 0.015)                  # pen must not sink into the palm
+   − 30 · max(0, asin(max|a_z|) − 35°)           # do not stand up on the way (radians)
+   − 20 · mean‖q_target − q_grasp‖² (posture joints)   # keep the hand shape reasonable
+   − 1000 · [penetration > 2 mm or joint limit violation > 0.05 rad]   # infeasible: heavy penalty
 ```
 
-**FingerPass 专用项**
+**FingerPass terms**
 
 ```
    + 60 · ( M + 3 · I_target )
    − 2000 · C_pivot
    − 20 · ( max(0, R − max(cap, 0)) + max(0, Δψ − cap) )
-   − 100 · mean‖q_target[接笔手指的掌指屈伸、近端指间] − q_ready‖²    （只在回程启用）
+   − 100 · mean‖q_target[MCP flexion and PIP of the receiving finger] − q_ready‖²    (return passes only)
 ```
 
-其中：
+where
 
-- **侧匹配 `M`**：`M = mean_t (0.3 + 0.7·g_t) · side_match_t`。
-  `side_match = mean_f clamp(c_f · d_f / 12 mm, −1, 1)`，`c_f` 是手指 f 到笔的有符号间隙，
-  `d_f ∈ {±1}` 是目标指缝要求它在笔的哪一侧。
-  `g_t = clamp((已转角度 + Δψ_t) / 150°, 0, 1)` 是进度门：笔还没转过去时侧匹配只占三成，
-  避免手指先摆好位置而笔不转。
-- **到位奖励 `I_target`**：最后一个关键帧内，指缝判定等于目标且进度门已满的时间比例。
-- **支点代价 `C_pivot`**：`mean_t [ max(0, min(d_pivot, 60 mm) − 16 mm) + max(0, |支点沿笔轴离中点的距离| − 40 mm) ]`，
-  让笔贴着共用手指、并且支点在笔的中段。
-- **转角封顶**：`cap = 195° − 已转角度`。转够就不再给奖励，超出部分倒扣，避免一次传递转一圈多。
-- **接笔手指待命**：下一个要接笔的手指保持在伸直待命的姿势（用食指的起手姿势作为待命姿势）。
-  只在回程启用，原因见第 8 节。
+- **Side match `M`**: `M = mean_t (0.3 + 0.7·g_t) · side_match_t`, with
+  `side_match = mean_f clamp(c_f · d_f / 12 mm, −1, 1)`; `c_f` is the signed clearance of finger f from the pen and
+  `d_f ∈ {±1}` is the side the target gap requires. `g_t = clamp((turned angle + Δψ_t) / 150°, 0, 1)` is a progress
+  gate: until the pen has turned, the side match counts only 30 %, so the fingers do not just move into place while the
+  pen stays put.
+- **Arrival bonus `I_target`**: fraction of the last keyframe in which the detected gap equals the target and the
+  progress gate is full.
+- **Pivot cost `C_pivot`**: `mean_t [ max(0, min(d_pivot, 60 mm) − 16 mm) + max(0, |pivot offset from the pen midpoint along the axis| − 40 mm) ]`,
+  keeping the pen on the shared finger with the pivot near the pen's middle.
+- **Turn cap**: `cap = 195° − turned angle`. Once the pen has turned enough there is no more reward and the excess is
+  charged, so a pass does not spin the pen more than a full turn.
+- **Receiver ready**: the finger that takes the pen next is kept in an extended ready posture (the index finger's start
+  posture is used as the ready posture). Enabled on the return passes only; see section 8 for why.
 
-### 5.4 v3 使用的完整选项
+### 5.4 Full options used for v3
 
 ```
 --fast-runtime --thumb-noise-scale 0 --pen-speed-weight 20 --path-drift-weight 200
@@ -254,329 +272,345 @@ J =  20 · Δψ                                   # 转动奖励
 --receiver-weight 100 --receiver-return-only
 ```
 
-所有新加的项都是默认关闭的命令行开关，不影响仓库里原有的基线。
+All added terms are command-line switches that are off by default.
 
 ---
 
-## 6. 分段拼接：从单次传递到完整回合
+## 6. Stitching: from single passes to a full round
 
-规划器一口气做不完一个回合：做成一次传递要“碰对”一串接触动作，连续四次都碰对的概率很低。
-所以用 `pen/mpc/stitch.py` 一次只搜一次传递：
+The planner cannot complete a round in one go: a pass requires "getting lucky" with a sequence of contact actions, and
+getting four in a row is unlikely. So `pen/mpc/stitch.py` searches one pass at a time:
 
-1. **重放并核对**：把已经收下的动作指令（落盘的每 0.1 s 回复）原样执行，
-   每个动作块都核对物理状态和存档逐位一致（`pen/mpc/verified_prefix.py`），全程没有任何状态重置。
-2. **换种子搜下一次传递**：从这个状态开始，用新的随机种子规划 3.5–4.5 秒。
-3. **过定义检查**：做成了传递的候选，用第 2 节的检查器检查这一次传递，
-   代价 = `10 × 违反的规则数 + 用时`。
-4. **至少试 3 个种子**；有完全达标的就收代价最小的那条，最多试 6 个，再不行收违反最少的并标记。
-5. 收下后以它为新的前缀，回到第 1 步。
+1. **Verified replay**: the accepted commands (the stored 0.1 s responses) are executed exactly, and at every block the
+   physics state is checked to be bit-identical to the archive (`pen/mpc/verified_prefix.py`). There is no state reset
+   anywhere.
+2. **Search the next pass with a new seed**: from that state, plan for 3.5–4.5 s with a new random seed.
+3. **Definition check**: a candidate that completes the pass is checked with the checker of section 2;
+   cost = `10 × number of violated rules + duration`.
+4. **At least 3 seeds**; if a fully clean candidate exists, the cheapest one is accepted. At most 6 seeds; failing
+   that, the least-violating one is accepted and flagged.
+5. The accepted run becomes the new prefix; go to step 1.
 
-为什么坚持“重放并核对”而不是存档读档：直接把仿真状态存下来再读回，会有极小的数值差别，
-几十步后动作就走偏，拼出来的轨迹从头连放时对不上。重放保证了最终视频是真实连续跑出来的。
+Why insist on verified replay rather than saving and restoring the simulator state: a restored state differs by tiny
+numerical amounts, the motion diverges within a few dozen steps, and the stitched trajectory would not reproduce when
+played from the start. Replay guarantees that the final video really is one continuous run.
 
-**三版参考回合**
+**The three reference rounds**
 
-| 版本 | 存档目录 | 每回合 | 四次传递用时 | 转角 | 回合朝向差 |
+| Version | Archive | Round | Pass durations | Turns | Round heading error |
 |---|---|---|---|---|---|
-| v1 | 已从最终仓库移除（见 git 历史，提交 603378b） | 约 5.9 s | 1.3 / 1.5 / 1.9 / 1.4 s | 124° / 242° / 154° / 140° | 72° 和 111°，不闭合 |
+| v1 | removed from the final repository (see git history, commit 603378b) | about 5.9 s | 1.3 / 1.5 / 1.9 / 1.4 s | 124° / 242° / 154° / 140° | 72° and 111°, not closed |
 | v2 | `saved/fingerpass-v2-20261203` | 5.9 s | 0.97 / 0.82 / 1.90 / 2.23 s | 202° / 172° / 182° / 165° | 28° |
 | v3 | `saved/fingerpass-v3-20261203` | 4.15 s | 1.33 / 0.83 / 0.97 / 1.02 s | 181° / 144° / 159° / 181° | 15° |
 
-v3 是第一个四次传递和回合闭合全部通过定义的回合。它是接在 v2 回合后面搜出来的，
-所以存档的指令链里 0–11.6 s 是引导段、11.6–17.5 s 是 v2 回合、17.5–21.7 s 是 v3 回合。
+v3 is the first round in which all four passes and the round closure meet the definition. It was searched as a
+continuation of the v2 round, so in the archived command chain 0–11.6 s is a lead-in, 11.6–17.5 s is the v2 round and
+17.5–21.7 s is the v3 round.
 
 ---
 
-## 7. 闭环策略怎么来的：PPO 跟踪参考动作
+## 7. Where the closed-loop policy comes from: PPO tracking the reference
 
-实现：`pen/rl/track_env.py`（环境）、`pen/rl/train_track.py`、`pen/rl/agent_cfg.py`、`pen/rl/eval_track.py`。
-做法接近 DeepMimic：参考状态初始化 + 跟踪奖励 + 提前终止，外加“参考目标上叠残差”。
+Implementation: `pen/rl/track_env.py` (environment), `pen/rl/train_track.py`, `pen/rl/agent_cfg.py`, `pen/rl/eval_track.py`.
+The approach is close to DeepMimic: reference state initialisation + tracking reward + early termination, plus a
+residual on top of the reference targets.
 
-### 7.1 参考
+### 7.1 Reference
 
-`build_reference.py` 从拼好的轨迹里切出一个回合，存成 60 Hz 的数组：
-关节角、关节速度（差分）、关节目标、笔的位置、姿态、轴向、线速度、角速度。v3 的参考是 253 步（4.2 s）。
-回合首尾不完全重合（v3：手指姿势差 0.6 rad，笔的位置差 17 mm，朝向差 18°），
-所以把最后 0.4 s 的关节参考线性过渡到开头，参考就能循环播放。
+`build_reference.py` cuts one round out of the stitched trajectory and stores it as 60 Hz arrays: joint angles, joint
+velocities (finite differences), joint targets, pen position, orientation, axis, linear and angular velocity. The v3
+reference has 253 steps (4.2 s). The round does not end exactly where it starts (v3: finger posture differs by 0.6 rad,
+pen position by 17 mm, heading by 18°), so the joint reference of the last 0.4 s is blended linearly into the start and
+the reference can be played in a loop.
 
-**参考动作的数据文件**（每版存档的 `rl/` 目录下，NumPy `.npz`）
+**Reference data files** (in each archive's `rl/` directory, NumPy `.npz`)
 
-| 版本 | 文件 | 步数 |
+| Version | File | Steps |
 |---|---|---|
-| v1（不闭合，仅用于验证跟踪方法） | 已从最终仓库移除（git 历史里提交 603378b 的 `saved/fingerpass-v1-20261203/rl/ref_v1_round3.npz`） | 349（5.8 s） |
-| v2 | `saved/fingerpass-v2-20261203/rl/ref_v2_round1_L0.2.npz` | 355（5.9 s） |
-| v3（推荐策略用的参考） | `saved/fingerpass-v3-20261203/rl/ref_v3_round2_L0.3.npz` | 253（4.2 s） |
+| v1 (not closed, used only to validate the tracking approach) | removed from the final repository (`saved/fingerpass-v1-20261203/rl/ref_v1_round3.npz` at commit 603378b) | 349 (5.8 s) |
+| v2 | `saved/fingerpass-v2-20261203/rl/ref_v2_round1_L0.2.npz` | 355 (5.9 s) |
+| v3 (reference of the recommended policy) | `saved/fingerpass-v3-20261203/rl/ref_v3_round2_L0.3.npz` | 253 (4.2 s) |
 
-每个文件里的数组（T 为步数，60 Hz，位置在环境局部坐标系）：
+Arrays in each file (T steps at 60 Hz, positions in the environment's local frame):
 
-| 键 | 形状 | 含义 |
+| Key | Shape | Meaning |
 |---|---|---|
-| `q`, `qd` | T×22 | 关节角、关节速度（由关节角差分得到） |
-| `targets` | T×22 | 关节位置目标：规划每 0.1 s 记录一次的目标，线性插值到 60 Hz |
-| `pen_pos`, `pen_quat`, `pen_axis` | T×3, T×4, T×3 | 笔的中心位置、姿态四元数、笔轴单位向量 |
-| `pen_linvel`, `pen_angvel` | T×3 | 笔的线速度、角速度 |
-| `ref_centre` | 3 | 起手时笔的中心（观测和掉笔判定的基准） |
-| `pass_steps` | 4 | 四次传递被确认时的步号 |
-| `source`, `first_step` | — | 来源的规划运行目录、切片起点在原轨迹里的步号 |
+| `q`, `qd` | T×22 | joint angles, joint velocities (finite differences of the angles) |
+| `targets` | T×22 | joint position targets: the targets recorded by the planner every 0.1 s, linearly interpolated to 60 Hz |
+| `pen_pos`, `pen_quat`, `pen_axis` | T×3, T×4, T×3 | pen centre, orientation quaternion, pen axis unit vector |
+| `pen_linvel`, `pen_angvel` | T×3 | pen linear and angular velocity |
+| `ref_centre` | 3 | pen centre at the start grasp (reference for observations and drop detection) |
+| `pass_steps` | 4 | step index at which each of the four passes was confirmed |
+| `source`, `first_step` | — | source planner run directory, and the step in the original trajectory where the slice starts |
 
-文件名里的 `L0.3` 表示切点取在上一次传递确认后 0.3 s，选它是因为这个切点的首尾朝向差最小。
-参考对应的原始规划指令链（每 0.1 s 的请求和回复，可以原样重放）在同一存档的 `mpc_chain_*/` 目录。
+`L0.3` in the file name means the cut is taken 0.3 s after the previous pass was confirmed; it was chosen because it
+gives the smallest heading mismatch between end and start. The original planner command chain for the reference (every
+0.1 s request and response, replayable exactly) is in the `mpc_chain_*/` directory of the same archive.
 
-### 7.2 观测、动作
+### 7.2 Observations and actions
 
-- **观测**（182 维）：基础 130 维 = 关节角、关节速度、当前目标、上一步动作、笔相对起手位置、
-  笔的无向方向编码、笔的线速度和角速度、五个指尖相对笔的位置、五指接触标志和接触力、倾斜量等；
-  追加 52 维 = 相位的 sin/cos、参考笔位置和轴向与当前的差、参考关节角与当前的差、0.1 s 后的参考目标与当前目标的差。
-- **动作**（22 维，范围 ±1）：残差。`residual ← residual + 0.25·(0.3·a − residual)`（低通），
-  关节目标 = 下一相位的参考目标 + residual。拇指的残差恒为 0。
+- **Observation** (182 dimensions): 130 base dimensions = joint angles, joint velocities, current targets, previous
+  action, pen position relative to the start, an unoriented encoding of the pen direction, pen linear and angular
+  velocity, the five fingertip positions relative to the pen, contact flags and contact forces of the five fingers,
+  tilt terms; plus 52 dimensions = sin/cos of the phase, difference between reference and current pen position and
+  axis, difference between reference and current joint angles, difference between the reference targets 0.1 s ahead and
+  the current targets.
+- **Action** (22 dimensions, range ±1): a residual. `residual ← residual + 0.25·(0.3·a − residual)` (low-pass), and
+  joint target = reference target of the next phase + residual. The thumb's residual is always 0.
 
-### 7.3 奖励函数
+### 7.3 Reward function
 
-每个控制步：
+Per control step:
 
 ```
-r =  0.3 · exp( −(e_pos / 15 mm)² )          # 笔的位置贴近参考
-   + 0.5 · exp( −(e_axis / 0.35 rad)² )       # 笔的朝向贴近参考
-   + 0.2 · exp( −(e_q / 0.6 rad)² )           # 四指关节贴近参考
-   − 0.01 · ‖a‖²                              # 修正量别太大
-   − w_pen · max(0, 穿模 − 1 mm)               # w_pen = 100 /m，打磨阶段 400 /m
-   − 0.05 · F_thumb                           # 拇指别碰笔
-   − w_F · Σ_f max(0, F_f − 6 N)              # w_F = 0，打磨阶段 0.01
-   − w_free · [没有任何手指碰笔]                # w_free = 0，打磨阶段 0.1
-   − 1.0 · [本步失败]
+r =  0.3 · exp( −(e_pos / 15 mm)² )          # pen position close to the reference
+   + 0.5 · exp( −(e_axis / 0.35 rad)² )       # pen heading close to the reference
+   + 0.2 · exp( −(e_q / 0.6 rad)² )           # finger joints close to the reference
+   − 0.01 · ‖a‖²                              # keep the residual small
+   − w_pen · max(0, penetration − 1 mm)       # w_pen = 100 /m, 400 /m in the polishing stage
+   − 0.05 · F_thumb                           # thumb must not touch the pen
+   − w_F · Σ_f max(0, F_f − 6 N)              # w_F = 0, 0.01 in the polishing stage
+   − w_free · [no finger touches the pen]     # w_free = 0, 0.1 in the polishing stage
+   − 1.0 · [failed this step]
 ```
 
-- `e_pos = sqrt( 垂直于笔轴的偏差² + (0.3 · 沿笔轴的偏差)² )`：笔沿自己轴向的滑动只按三成计，
-  因为回合接缝处主要是这种偏差。
-- **提前终止（失败）**：`e_pos > 35 mm`，或朝向误差 > 50°，或沿轴偏差 > 90 mm。
-- **每局**：最长 8 s；开局相位在参考里随机取（参考状态初始化），
-  关节加 0.005 rad 噪声，笔的质量和摩擦随机。
+- `e_pos = sqrt( (offset perpendicular to the pen axis)² + (0.3 · offset along the pen axis)² )`: sliding along the
+  pen's own axis counts only 30 %, because that is most of the mismatch at the seam between rounds.
+- **Early termination (failure)**: `e_pos > 35 mm`, or heading error > 50°, or offset along the axis > 90 mm.
+- **Episodes**: at most 8 s; the starting phase is drawn at random from the reference (reference state initialisation),
+  with 0.005 rad of joint noise and randomised pen mass and friction.
 
-### 7.4 PPO 设置（rsl_rl）
+### 7.4 PPO settings (rsl_rl)
 
-| 项 | 值 |
+| Item | Value |
 |---|---|
-| 并行环境 | 4096，每环境每次采 32 步 |
-| 网络 | 策略和价值各一个 MLP，隐藏层 512-256-128，ELU，观测归一化 |
-| 初始动作噪声 | 0.3 |
-| 学习率 | 3e-4，按 KL 自适应（目标 0.01） |
+| Parallel environments | 4096, 32 steps per environment per update |
+| Networks | one MLP each for policy and value, hidden layers 512-256-128, ELU, observation normalisation |
+| Initial action noise | 0.3 |
+| Learning rate | 3e-4, adaptive on KL (target 0.01) |
 | γ / λ | 0.98 / 0.95 |
-| 裁剪 / 熵系数 | 0.2 / 0.002 |
-| 每次更新 | 5 轮，4 个小批次，梯度裁剪 1.0 |
-| 速度 | 约 7.2 万步/秒，1.8 s 一次迭代 |
+| Clip / entropy coefficient | 0.2 / 0.002 |
+| Per update | 5 epochs, 4 mini-batches, gradient clipping 1.0 |
+| Speed | about 72,000 steps/s, 1.8 s per iteration |
 
-### 7.5 训练流程（v3）
+### 7.5 Training schedule (v3)
 
-| 阶段 | 迭代数 | 设置 | 得到 |
+| Stage | Iterations | Setting | Result |
 |---|---|---|---|
-| v3a 基础 | 1200（约 36 分钟） | 只有跟踪奖励，随机化 ±5% | 能跟踪并循环 |
-| v3b 打磨 | +600（约 18 分钟） | 加力、穿模、离手惩罚 | 动作更干净 |
-| v3c 鲁棒 | +700（约 21 分钟） | 质量、摩擦随机化放大到 ±30% | 起步不再对参数敏感，**推荐版本** |
-| 换笔微调 | +500（约 15 分钟/种） | 换成新笔，其余同 v3c | 每种笔一个策略 |
+| v3a base | 1200 (about 36 min) | tracking reward only, ±5 % randomisation | tracks and loops |
+| v3b polished | +600 (about 18 min) | adds force, penetration and free-flight penalties | cleaner motion |
+| v3c robust | +700 (about 21 min) | mass and friction randomisation widened to ±30 % | the start is no longer sensitive to the parameters; **recommended version** |
+| Other pens | +500 (about 15 min each) | switch to the new pen, otherwise as v3c | one policy per pen |
 
 ---
 
-## 8. 调试过程：每一步卡在哪、怎么解决的
+## 8. Debugging log: where each step got stuck and how it was solved
 
-按时间顺序。每一行是：现象 → 怎么定位的 → 怎么改的 → 结果。
+In chronological order. Each row: symptom → how it was located → what was changed → result.
 
-### 8.1 FingerPass 之前（简述）
+### 8.1 Before FingerPass (brief)
 
-| 现象 | 定位 | 处理 |
+| Symptom | Diagnosis | Action |
 |---|---|---|
-| 原控制器“转了很多圈”，但视频看着不像转笔 | 奖励按笔在世界系里的朝向计，手捏着笔整体扭也算转；拇指捏住时会卡住 | 做了几个度量（相对手指的转动、停滞比例等），确认问题后，目标改为标准 FingerPass |
-| 起手并不是真的夹在食指和中指之间 | 逐帧看到食指 0.2 s 就卸力了 | 重新搜起手姿势，得到真正的 12 夹持 `grasp_slot12.json` |
-| 手指从笔上跨过去也被算成“传递” | 指缝判定只看手指在笔的哪一侧 | 加“笔必须转够角度才算” |
+| The original controller "turned many times" but the video did not look like pen spinning | the reward counted the pen's heading in the world frame, so twisting the hand with the pen pinched also counted; the pen stalled when the thumb pinched | built several metrics (rotation relative to the fingers, stall fraction, …), confirmed the problem, and changed the target to the standard FingerPass |
+| The start grasp was not really a clamp between index and middle finger | frame by frame: the index finger unloaded after 0.2 s | searched the start grasp again and obtained a true 12 clamp, `grasp_slot12.json` |
+| Fingers hopping over the pen were counted as "passes" | gap detection only looked at which side of the pen each finger is on | added "the pen must have turned enough" |
 
-### 8.2 从单次传递到第一个完整回合
+### 8.2 From a single pass to the first full round
 
-| 现象 | 定位 | 处理 | 结果 |
+| Symptom | Diagnosis | Action | Result |
 |---|---|---|---|
-| 规划器连续跑 10 秒最多做成 2–3 次传递 | 四次都碰对的概率太低 | 分段拼接：重放已做成的，换种子搜下一次 | 第一次拼出四次传递（约 20 秒，很拖沓） |
-| “回程”的笔其实没有转回去 | 回程用的是和去程同样的转向 | 回程改成反方向转（去程的镜像） | 回程一下就通了 |
-| 把“每段挑最快的种子”当成打磨 | 只优化了时间；用户指出动作更差：笔竖起来（倾斜 86°+），有一次转了 396° | 这一版作废；先写定义 D1–D8 和自动检查器 | 之后所有判断有了统一标准 |
-| 笔离开支点手指、单次多转一圈 | 检查器的 D2、D4 | 规划里加“支点代价”和“转角封顶” | 头两个候选就 8 条全过，得到 v1 |
+| In a 10 s run the planner completed at most 2–3 passes | getting four lucky passes in a row is too unlikely | stitching: replay what works, search the next pass with new seeds | first four-pass chain (about 20 s, very slow) |
+| On the "return" the pen did not actually turn back | the return used the same rotation direction as the outbound | return passes rotate the other way (mirror of the outbound) | the return worked immediately |
+| "Pick the fastest seed per segment" was treated as polishing | only time was optimised; the user pointed out the motion was worse: the pen stood up (tilt 86°+) and one pass turned 396° | that version was discarded; the definition D1–D8 and the automatic checker were written first | a common standard for every later judgement |
+| Pen leaving the pivot finger, more than a full turn in one pass | checker rules D2, D4 | added the pivot cost and the turn cap to the planner | the first two candidates passed all 8 rules; this gave v1 |
 
-### 8.3 v1 → v2：让回合首尾能接上
+### 8.3 v1 → v2: making the round close
 
-| 现象 | 定位 | 处理 | 结果 |
+| Symptom | Diagnosis | Action | Result |
 |---|---|---|---|
-| 策略能跟完 v1 的一个回合，但在接缝处掉笔 | v1 每回合结束朝向差 70°–110°：有的传递转 125° 就被确认，有的转 240° | 跟踪器要求 ≥150°，并把偏离 180° 的角度带到下一次 | 前三次传递转 202°/194°/177° |
-| 最后一次 23→12 连续 20 多个种子失败 | 逐一排除：给更多时间（5.5 s，夹持力涨到 20 N 也不转）、夹持力惩罚（手直接不动）、目标侧给反（两种都卡）、放松支点约束、加长预测时域到 1.2 s，都无效 | 把起始时刻每根手指和笔的位置打出来，和能成功的第 1 段对比 | **发现接笔的食指蜷在掌心里**（两个关节都到 1.45 rad），可接笔的手指根本不在位 |
-| 同上 | 规划器在 0.8 s 的时域里看不到“先把食指伸出来”的好处 | 加“接笔手指伸直待命”项 | 第 2、3 个候选做成，得到 v2 |
+| The policy followed one v1 round but dropped the pen at the seam | v1 ended each round 70°–110° off: some passes were confirmed at 125°, others at 240° | the tracker requires ≥ 150° and carries the offset from 180° into the next pass | first three passes turned 202° / 194° / 177° |
+| The last pass 23→12 failed with more than 20 seeds | ruled out one by one: more time (5.5 s; grip force rose to 20 N without rotation), a grip-force penalty (the hand froze), wrong target side (both signs stalled), relaxed pivot constraint, longer horizon (1.2 s) — none helped | printed the position of every finger and the pen at the start of the pass and compared with the working first pass | **the receiving index finger was curled into the palm** (two joints at 1.45 rad): the finger that should take the pen was not there |
+| Same | within the 0.8 s horizon the planner sees no benefit in extending the index finger first | added the "receiver ready" term | candidates 2 and 3 succeeded; this gave v2 |
 
-这一段是整个项目里最费时间的调试。教训是：一类失败连着试了五种“调参”都不行时，
-应该早点去看几何，而不是继续试超参数。
+This was the most time-consuming debugging of the whole project. The lesson: when five rounds of parameter tuning fail
+on the same kind of failure, look at the geometry earlier instead of trying more hyperparameters.
 
-### 8.4 强化学习
+### 8.4 Reinforcement learning
 
-| 现象 | 定位 | 处理 | 结果 |
+| Symptom | Diagnosis | Action | Result |
 |---|---|---|---|
-| PPO v1（任务奖励，从零学）：2600 万步，不掉笔但 0 次传递 | 探索不到传递 | 搁置，等有参考再做 | — |
-| 跟踪策略在 v1 上验证：一个回合内误差 < 9 mm，接缝处掉笔 | 参考首尾对不上 | 等 v2；环境里加接缝过渡、放大残差幅度、沿轴滑动只按三成计 | v2 策略 5 分钟 50 个回合不掉笔 |
-| 评测里少数环境在开头 1 秒内掉笔 | 仿真刚创建后的第一次起步不可靠 | 评测前先空跑 3 步再重置一次 | 之后 96 个环境里只剩 1 个 |
-| v2 策略夹持力大（中位数 11.6 N）、穿模有尖峰 | — | 接着训练，加力、穿模、离手惩罚 | 力 6.5 N，穿模最大 7.8 → 1.7 mm，达标比例 74% → 84% |
+| PPO v1 (task reward, from scratch): 26 million steps, no drop but 0 passes | exploration never finds a pass | parked until a reference existed | — |
+| Tracking policy validated on v1: error < 9 mm within a round, drop at the seam | the reference end and start do not match | waited for v2; added the seam blend, a larger residual range, and 30 % weighting of sliding along the axis | the v2 policy runs 50 rounds in 5 minutes without a drop |
+| A few environments dropped the pen in the first second of evaluation | the very first start after creating the simulation is unreliable | step 3 times and reset once more before evaluating | afterwards 1 of 96 environments |
+| The v2 policy grips hard (median 11.6 N) and has penetration spikes | — | continued training with force, penetration and free-flight penalties | force 6.5 N, penetration max 7.8 → 1.7 mm, clean passes 74 % → 84 % |
 
-### 8.5 v2 → v3：去掉回程的犹豫
+### 8.5 v2 → v3: removing the hesitation on the return
 
-| 现象 | 定位 | 处理 | 结果 |
+| Symptom | Diagnosis | Action | Result |
 |---|---|---|---|
-| 23→12 要 2.2 s，其中近 1 s 笔不转 | 看参考：这段时间食指在从蜷着伸出来，手并没有闲着，所以靠训练磨不掉 | 重搜参考回合，全程启用“接笔手指待命” | 去程第二段 6 个候选全失败 |
-| 去程第二段全失败 | 待命姿势用的是起手姿势，而起手姿势里无名指、小指是折起来让路的 | 待命姿势统一改成伸直（食指的起手姿势） | 仍然 4 个全失败 |
-| 同上 | 这项约束对去程是干扰（v2 没有它时去程成功率更高） | 改成只在回程启用 | 四段全部达标，回合 5.9 s → 4.15 s，得到 v3 |
-| v3 策略在质量、摩擦偏离 ±15%、±30% 时起步掉笔（4/32、7/32） | 动作更快，对参数更敏感；训练只随机了 ±5% | 随机范围放大到 ±30% 接着训练 | ±15%、±30% 均 32/32 不掉笔 |
+| 23→12 takes 2.2 s, with almost 1 s in which the pen does not turn | in the reference the index finger is un-curling during that time; the hand is not idle, so training cannot remove it | searched a new reference round with "receiver ready" enabled throughout | the second outbound pass failed for all 6 candidates |
+| Second outbound pass fails | the ready posture was the start posture, in which ring and pinky finger are folded away | the ready posture is the extended one for every finger (the index finger's start posture) | still failed 4 of 4 |
+| Same | the term interferes with the outbound passes (they worked better in v2 without it) | enabled on the return passes only | all four passes clean, round 5.9 s → 4.15 s; this gave v3 |
+| The v3 policy dropped the pen at the start when mass and friction were ±15 % or ±30 % off (4/32, 7/32) | the motion is faster and more sensitive; training randomised only ±5 % | continued training with ±30 % randomisation | 32/32 without a drop at both ±15 % and ±30 % |
 
-### 8.6 工程问题
+### 8.6 Engineering problems
 
-| 现象 | 定位 | 处理 |
+| Symptom | Diagnosis | Action |
 |---|---|---|
-| CPU 到 95°C | 规划进程崩溃后，配对的仿真进程没退出，一直空转占满一个核 | 启动脚本退出时强杀两个进程；拼接脚本每个候选结束后按输出目录再清一遍；看门狗每 10 秒清孤儿进程 |
-| 两个候选并行反而慢 | 两个进程在显卡上互相切换的开销很大 | 单进程 1024 个环境 |
-| 会话掉线时后台实验跟着被杀 | 进程挂在会话下面 | 改成脱离会话运行，用标记文件判断完成 |
-| 一次改动导致 8 个候选静默失败 | 新加的请求字段没加进重放核对的白名单 | 每次改动后先确认第一个候选能过完重放再放着跑 |
-| 定向短推的头 4 个候选一启动就崩 | 新代码里的变量名 `step` 覆盖了同名函数 | 改名；教训同上 |
+| CPU at 95 °C | after a planner process crashed, its actor process did not exit and kept spinning on one core | the launcher force-kills both processes on exit; the stitcher cleans up by output directory after every candidate; the watchdog reaps orphans every 10 s |
+| Two candidates in parallel were slower | the two processes pay a large cost for switching on the GPU | a single process with 1024 environments |
+| Background experiments died when the session disconnected | the processes were children of the session | run detached, wait on marker files |
+| One change made 8 candidates fail silently | a new request field was not on the whitelist of the replay verification | after every change, confirm that the first candidate gets through the replay before leaving it running |
+| The first 4 candidates with directed pulses crashed at start | a new variable named `step` shadowed a function of the same name | renamed; same lesson as above |
 
 ---
 
-## 9. 结果
+## 9. Results
 
-### 9.1 总览图
+### 9.1 Overview figure
 
-![结果总览](../saved/fingerpass-v3-20261203/showcase/fingerpass_results.png)
+![Results overview](../saved/fingerpass-v3-20261203/showcase/fingerpass_results.png)
 
-### 9.2 各版本策略对比
+### 9.2 Comparison of the policy versions
 
-评测条件：笔的质量、摩擦按环境随机（默认 ±5%），从回合开头连续运行，中间没有重置。
+Evaluation: pen mass and friction randomised per environment (±5 % by default), running continuously from the start of
+a round with no reset.
 
-| | v2 基础 | v2 打磨 | v3 打磨 | **v3 鲁棒（推荐）** |
+| | v2 base | v2 polished | v3 polished | **v3 robust (recommended)** |
 |---|---|---|---|---|
-| 文件 | `v2/rl/model_1499.pt` | `v2/rl/model_v2b_polished_2198.pt` | `v3/rl/model_v3b_polished_1798.pt` | `v3/rl/model_v3c_robust_2497.pt` |
-| 每回合 | 5.9 s | 5.9 s | 4.2 s | 4.2 s |
-| 完全符合定义的传递 | 74.3% | 83.9% | 99.9% | 99.7% |
-| 四次传递用时 | 1.0 / 0.9 / 1.7 / 2.2 s | 1.0 / 0.8 / 1.9 / 2.2 s | 1.1 / 1.1 / 0.9 / 1.1 s | 同左 |
-| 夹持力 中位数 / 最大 | 11.6 / 28.5 N | 6.5 / 18.1 N | 7.1 / 20.9 N | 6.7 / 19–22 N |
-| 穿模 中位数 / 最大 | 2.0 / 7.8 mm | 1.0 / 1.7 mm | 1.6 / 2.3 mm（120 s） | 1.2–1.7 / 2.6 mm（120 s） |
-| 5 分钟长评测 | 32/32，1600 回合 0 掉笔 | — | 31/32，1 次在第 207 s | 62/64，4452 回合 2 次掉笔 |
-| 质量、摩擦 ±15% | 32/32 | — | 28/32（起步掉笔） | 32/32 |
-| 质量、摩擦 ±30% | 32/32 | — | 25/32（起步掉笔） | 32/32 |
+| File | `v2/rl/model_1499.pt` | `v2/rl/model_v2b_polished_2198.pt` | `v3/rl/model_v3b_polished_1798.pt` | `v3/rl/model_v3c_robust_2497.pt` |
+| Time per round | 5.9 s | 5.9 s | 4.2 s | 4.2 s |
+| Passes meeting the full definition | 74.3 % | 83.9 % | 99.9 % | 99.7 % |
+| Pass durations | 1.0 / 0.9 / 1.7 / 2.2 s | 1.0 / 0.8 / 1.9 / 2.2 s | 1.1 / 1.1 / 0.9 / 1.1 s | same |
+| Grip force, median / max | 11.6 / 28.5 N | 6.5 / 18.1 N | 7.1 / 20.9 N | 6.7 / 19–22 N |
+| Penetration, median / max | 2.0 / 7.8 mm | 1.0 / 1.7 mm | 1.6 / 2.3 mm (120 s) | 1.2–1.7 / 2.6 mm (120 s) |
+| 5-minute long run | 32/32, 1,600 rounds, no drop | — | 31/32, one drop at 207 s | 62/64, 4,452 rounds, 2 drops |
+| Mass and friction ±15 % | 32/32 | — | 28/32 (drops at start) | 32/32 |
+| Mass and friction ±30 % | 32/32 | — | 25/32 (drops at start) | 32/32 |
 
-（表中 `v2/`、`v3/` 分别指 `saved/fingerpass-v2-20261203/`、`saved/fingerpass-v3-20261203/`。）
+(`v2/` and `v3/` stand for `saved/fingerpass-v2-20261203/` and `saved/fingerpass-v3-20261203/`.)
 
-**验收问题“最稳定的版本能坚持几个回合”的回答**：
+**Answer to the acceptance question "how many rounds does the most stable version sustain":**
 
-- v2 基础版：每个环境测到 50 个回合（5 分钟）全部通过，没测到上限。
-- v3 鲁棒版：每个环境 5 分钟约 70 个回合；合计 4452 个回合里掉了 2 次，约两千个回合一次。
+- v2 base: every environment completed all 50 rounds of the 5-minute test; the limit was not reached.
+- v3 robust: about 70 rounds per environment in 5 minutes; 2 drops in 4,452 rounds, roughly one per two thousand rounds.
 
-### 9.3 换笔
+### 9.3 Other pens
 
-参考笔：长 140 mm、半径 4.5 mm、10 g。参考动作不变。
+Reference pen: 140 mm long, 4.5 mm radius, 10 g. The reference motion is unchanged.
 
-| 笔 | v3 鲁棒版直接用（16 个环境，60 s） | 在新笔上微调 15 分钟后（32 个环境，120 s） | 符合定义的传递 |
+| Pen | v3 robust used as is (16 environments, 60 s) | After 15 min of fine-tuning on that pen (32 environments, 120 s) | Passes meeting the definition |
 |---|---|---|---|
-| 长 120 mm | 16/16 | — | — |
-| 长 160 mm | 16/16 | — | — |
-| 重 5 g | 14/16 | — | — |
-| 重 20 g | 8/16 | 32/32 | 100% |
-| 长 180 mm | 0/16 | 32/32 | 100% |
-| 半径 3.5 mm | 0/16 | 31/32 | 99.9% |
-| 半径 5.5 mm | 0/16 | 31/32 | 100% |
-| 重 40 g | 0/16 | 32/32 | 100% |
+| length 120 mm | 16/16 | — | — |
+| length 160 mm | 16/16 | — | — |
+| mass 5 g | 14/16 | — | — |
+| mass 20 g | 8/16 | 32/32 | 100 % |
+| length 180 mm | 0/16 | 32/32 | 100 % |
+| radius 3.5 mm | 0/16 | 31/32 | 99.9 % |
+| radius 5.5 mm | 0/16 | 31/32 | 100 % |
+| mass 40 g | 0/16 | 32/32 | 100 % |
 
-结论：策略对长度和重量有一定的直接适应能力，对粗细没有（差 1 mm 就不行）；
-但换笔不需要重新搜参考动作，在新笔上微调十几分钟即可。详见 `saved/fingerpass-v3-20261203/pens/README.md`。
+Conclusion: the policy adapts directly to some change in length and mass but not in thickness (1 mm is enough to
+break it); however, a new pen does not need a new reference motion, only about fifteen minutes of fine-tuning on that
+pen. Details in `saved/fingerpass-v3-20261203/pens/README.md`.
 
-### 9.4 规划阶段的数据
+### 9.4 Planning-stage numbers
 
-| | 数值 |
+| | Value |
 |---|---|
-| 单个候选耗时（重放 + 搜 3.5 s） | 约 5 分钟（单进程 1024 环境） |
-| v3 回合各段试的种子数 / 做成 / 完全达标 | 12→23：3 / 2 / 1；23→34：5 / 4 / 1；34→23：3 / 2 / 2；23→12：4 / 4 / 1 |
-| 传递的典型特征 | 先夹住再快速摆过去，峰值转速约 1000°/s，夹持力峰值 7–12 N（v3） |
+| Time per candidate (replay + 3.5 s search) | about 5 minutes (single process, 1024 environments) |
+| Seeds tried / completed / fully clean, per segment of the v3 round | 12→23: 3 / 2 / 1; 23→34: 5 / 4 / 1; 34→23: 3 / 2 / 2; 23→12: 4 / 4 / 1 |
+| Typical character of a pass | squeeze, then swing fast; peak rotation speed about 1000 °/s, peak grip force 7–12 N (v3) |
 
 ---
 
-## 10. 没达标的地方与局限
+## 10. Shortfalls and limits
 
-- **只在仿真里验证过**，没有上真机。
-- **穿模略超线**：v3 鲁棒版中位数 1.2–1.9 mm（规则 D7 是 1.5 mm），5 分钟长评测里个别环境出现过约 10 mm 的瞬时尖峰。
-- **夹持力偏大**：中位数约 7 N，峰值约 20 N，而笔只有 10 g。动作本质是“夹住再快速摆过去”。
-- **v3 不如 v2 稳**：约两千个回合掉一次，原因还没查清。
-- **起步不是 100%**：96 个环境的评测里有 1 个在起步 1.7 s 掉笔。
-- **参考只有一条**，而且是分段挑最好的种子拼出来的；规划器本身不能实时闭环做这个动作。
-- **换笔是一种笔一个策略**。一个策略通吃多种笔需要每个并行环境用不同的笔，目前的场景设置是所有环境共用一支笔。
-- **指缝判定是启发式的**（看手指在笔的上方还是下方）。它和视频里看到的传递对得上，但不是严格的几何定义。
-- 结果图的配色用的是现成的色盲友好色板，没有跑校验脚本复核。
+- **Validated in simulation only**; never run on the real hand.
+- **Penetration slightly above the rule**: median 1.2–1.9 mm for v3 robust (rule D7 is 1.5 mm); in the 5-minute run a
+  few environments showed brief spikes of about 10 mm.
+- **Grip force is high**: about 7 N median and 20 N peak on a 10 g pen. The motion is essentially "squeeze, then swing fast".
+- **v3 is less stable than v2**: about one drop per two thousand rounds; the cause is not yet understood.
+- **The start is not 100 %**: 1 of 96 evaluated environments dropped the pen at 1.7 s.
+- **There is a single reference**, stitched from the best seed of each segment; the planner itself cannot perform this
+  motion in real-time closed loop.
+- **One policy per pen.** One policy for many pens would need a different pen in each parallel environment; the current
+  scene shares one pen across all environments.
+- **Gap detection is a heuristic** (which side of the pen each finger is on). It agrees with what the videos show but
+  is not a strict geometric definition.
+- The colours of the results figure come from an existing colour-blind-safe palette; the validation script was not run.
 
 ---
 
-## 11. 代码结构
+## 11. Code structure
 
 ```
 .
-├── README.md                      项目首页
-├── setup.sh                       克隆后运行一次：下载 Sharpa Wave 模型，装两个额外的 Python 包
-├── env.sh                         source 后得到 $ISAAC_PY（Isaac Lab 的 Python）和 $SHARPA_ROOT
-├── requirements.txt               在 Isaac Sim 5.1 / Isaac Lab 2.3.2 环境上额外需要的包
-├── run.sh                         单次规划运行：./run.sh continuous OUT GPU [选项]
+├── README.md                      project landing page (Chinese: README.zh-CN.md)
+├── setup.sh                       run once after cloning: fetches the Sharpa Wave model, installs two extra Python packages
+├── env.sh                         source it to get $ISAAC_PY (Isaac Lab's Python) and $SHARPA_ROOT
+├── requirements.txt               packages needed on top of an Isaac Sim 5.1 / Isaac Lab 2.3.2 environment
+├── run.sh                         single planner run: ./run.sh continuous OUT GPU [options]
 ├── pen/
-│   ├── run_mpc.sh                 启动一对仿真进程和规划进程，退出时强杀两者
+│   ├── run_mpc.sh                 starts one actor and one planner process, force-kills both on exit
 │   ├── sim/
-│   │   ├── spec.py                关节表、笔的尺寸质量（可用 PEN_* 环境变量覆盖）、步长、模型路径
-│   │   ├── pen_env.py             共享场景 PenSpinEnv：手、笔、接触力、穿模查询、基础观测
-│   │   ├── contact_reduction.py   穿模深度的计算
-│   │   ├── isaac_video.py         Isaac 相机录像（近景、俯视）
-│   │   ├── find_gap_grasp.py      并行采样搜起手姿势
-│   │   └── grasp_slot12.json      起手：笔夹在食指和中指之间（默认）
+│   │   ├── spec.py                joint list, pen size and mass (override with PEN_* variables), time steps, model path
+│   │   ├── pen_env.py             shared scene PenSpinEnv: hand, pen, contact forces, penetration query, base observation
+│   │   ├── contact_reduction.py   penetration depth computation
+│   │   ├── isaac_video.py         Isaac camera recording (side and top view)
+│   │   ├── find_gap_grasp.py      parallel search for the start grasp
+│   │   └── grasp_slot12.json      start grasp: pen clamped between index and middle finger (default)
 │   ├── mpc/
-│   │   ├── mpc_pen.py             iCEM MPC 主程序：仿真进程和规划进程两个角色、打分函数、指缝跟踪
-│   │   ├── sampling.py            有色噪声和 iCEM 采样
-│   │   ├── fingerpass_tools.py    手指在笔的哪一侧、指缝判定、目标侧、SlotTracker
-│   │   ├── fingerpass_check.py    定义 D1–D8 的自动检查器
-│   │   ├── stitch.py              分段拼接：重放已收下的动作，换种子搜下一次传递
-│   │   ├── verified_prefix.py     重放已存档的动作并逐块核对状态
-│   │   ├── objective_tools.py, model_tools.py   打分和模型用的小工具
-│   │   ├── handover_tools.py, stroke_library.py 早期拇指交接实验的模块（mpc_pen.py 仍引用，对应选项默认关闭）
-│   │   └── test_*.py              单元测试（77 项）
+│   │   ├── mpc_pen.py             iCEM MPC main program: actor and planner roles, cost function, gap tracking
+│   │   ├── sampling.py            coloured noise and iCEM sampling
+│   │   ├── fingerpass_tools.py    finger sides, gap detection, target sides, SlotTracker
+│   │   ├── fingerpass_check.py    automatic checker for the definition D1–D8
+│   │   ├── stitch.py              stitching: replay accepted motion, search the next pass with new seeds
+│   │   ├── verified_prefix.py     replay archived commands with block-by-block state verification
+│   │   ├── objective_tools.py, model_tools.py   small helpers for the cost and the model
+│   │   ├── handover_tools.py, stroke_library.py modules of the earlier thumb hand-over experiments (still imported by mpc_pen.py; their options are off by default)
+│   │   └── test_*.py              unit tests (77)
 │   └── rl/
-│       ├── build_reference.py     从拼好的轨迹切出一个回合作为参考
-│       ├── track_env.py           跟踪环境 TrackEnv：残差动作、参考状态初始化、奖励、提前终止
-│       ├── agent_cfg.py           PPO 超参数
-│       ├── train_track.py         训练（--resume、--randomize、--set 覆盖奖励权重）
-│       └── eval_track.py          评测：逐环境写轨迹并过定义检查；--record-video 录像
+│       ├── build_reference.py     cut one round out of a stitched trajectory as the reference
+│       ├── track_env.py           tracking environment TrackEnv: residual action, reference state initialisation, reward, early termination
+│       ├── agent_cfg.py           PPO hyperparameters
+│       ├── train_track.py         training (--resume, --randomize, --set to override reward weights)
+│       └── eval_track.py          evaluation: per-environment trajectories and definition check; --record-video
 ├── tools/
-│   ├── watchdog.sh                硬件看门狗：过热、内存或硬盘不足时停掉实验，清理孤儿进程
-│   └── stop_mpc.sh                安全停止所有规划进程
+│   ├── watchdog.sh                hardware watchdog: stops experiments on overheating, low memory or disk; reaps orphans
+│   └── stop_mpc.sh                safely stops all planner processes
 ├── saved/
-│   ├── fingerpass-v3-20261203/    最终版本：参考动作、三版策略、评测、pens/（换笔）、showcase/（展示）、规划指令链
-│   └── fingerpass-v2-20261203/    v2：闭合回合、最稳的循环策略和打磨版、评测、视频
-├── docs/                          本报告和首页用的图
-├── paper/                         iCEM 论文
-└── runs/                          实验输出（不进版本库）
+│   ├── fingerpass-v3-20261203/    final version: reference motion, three policies, evaluation, pens/ (other pens), showcase/, planner command chain
+│   └── fingerpass-v2-20261203/    v2: closed round, the most stable looping policy and its polished version, evaluation, videos
+├── docs/                          this report (English and Chinese) and the images of the landing page
+├── paper/                         the iCEM paper
+└── runs/                          experiment outputs (not under version control)
 ```
 
-各存档目录里都有 `README.md`（结果、没达标的点、命令）和 `definition_check.txt`（逐次传递的检查结果）。
-v1 的存档、早期“任务奖励从零学”的强化学习环境、拇指带转的预设和更早的实验记录不在最终仓库里，
-需要时可以从 git 历史取回（提交 603378b 及更早）。
+Each archive directory has a `README.md` (results, shortfalls, commands) and a `definition_check.txt` (per-pass check
+results). The v1 archive, the early "task reward from scratch" RL environment, the thumb-driven preset and the older
+experiment notes are not in the final repository; they can be retrieved from git history (commit 603378b and earlier).
 
-**依赖**：Ubuntu 24.04、NVIDIA 显卡（开发用 RTX 5080 16 GB）、Python 3.11、Isaac Sim 5.1.0、Isaac Lab 2.3.2、
-`rsl-rl-lib` 3.1.2、`numpy` 1.26.4、PyTorch 2.7（随 Isaac Lab 安装）；手的模型来自
-`github.com/sharpa-robotics/sharpa-urdf-usd-xml`（提交 0d447b6），由 `setup.sh` 下载到 `third_party/`。
+**Dependencies**: Ubuntu 24.04, an NVIDIA GPU (developed on an RTX 5080 16 GB), Python 3.11, Isaac Sim 5.1.0,
+Isaac Lab 2.3.2, `rsl-rl-lib` 3.1.2, `numpy` 1.26.4, PyTorch 2.7 (installed with Isaac Lab). The hand model comes from
+`github.com/sharpa-robotics/sharpa-urdf-usd-xml` (commit 0d447b6) and is downloaded to `third_party/` by `setup.sh`.
 
 ---
 
-## 12. 复现命令
+## 12. Reproduction commands
 
-首次使用先在仓库根目录运行 `ISAAC_PY=你的IsaacLab的python ./setup.sh`。
-以下命令在仓库根目录或 `pen/` 下运行；`source env.sh` 之后 `$ISAAC_PY` 指向 Isaac Lab 的 Python。
+Before first use run `ISAAC_PY=<python of your Isaac Lab> ./setup.sh` in the repository root.
+The commands below run in the repository root or in `pen/`; after `source env.sh`, `$ISAAC_PY` points to Isaac Lab's Python.
 
-**检查一段轨迹是否符合定义**
+**Check a trajectory against the definition**
 
 ```bash
 FP_TURN_MIN=120 FP_TURN_MAX=225 $ISAAC_PY pen/mpc/fingerpass_check.py --definition RUN_DIR
 ```
 
-**原样重放存档的 v3 规划指令链**（验证规划结果可复现：逐块核对状态，约 4 分钟，应得到 8 次传递，
-时间为 12.57 / 13.38 / 15.28 / 17.52 / 18.85 / 19.68 / 20.65 / 21.67 s）
+**Replay the archived v3 planner command chain exactly** (verifies that the planning result is reproducible: the state
+is checked block by block; about 4 minutes; expect 8 passes at 12.57 / 13.38 / 15.28 / 17.52 / 18.85 / 19.68 / 20.65 / 21.67 s)
 
 ```bash
 ./run.sh continuous runs/replay 0 --fast-runtime --thumb-noise-scale 0 --pen-speed-weight 20 \
@@ -588,7 +622,7 @@ FP_TURN_MIN=120 FP_TURN_MAX=225 $ISAAC_PY pen/mpc/fingerpass_check.py --definiti
 FP_TURN_MIN=120 FP_TURN_MAX=225 $ISAAC_PY pen/mpc/fingerpass_check.py runs/replay
 ```
 
-**搜参考回合（分段拼接）**：从某条已有指令链的第 4 次传递之后接着搜到第 8 次
+**Search a reference round (stitching)**: continue from pass 4 of an existing command chain up to pass 8
 
 ```bash
 OUT_DIR=runs/stitch TAG=r4- SEED_BASE=2800 SEARCH_S=3.5 MIN_ROUNDS=3 MAX_ROUNDS=6 FP_TURN_MIN=140 FP_TURN_MAX=225 \
@@ -598,7 +632,7 @@ EXTRA="--path-tilt-weight 30 --path-tilt-reference-deg 35 --turn-cap-deg 195 --p
 $ISAAC_PY pen/mpc/stitch.py START_RUN 4 8
 ```
 
-**切出参考、训练、评测、录像**（在 `pen/` 下）
+**Extract a reference, train, evaluate, record** (in `pen/`)
 
 ```bash
 $ISAAC_PY rl/build_reference.py RUN REF.npz --first-pass 4 --lead 0.3
@@ -613,10 +647,10 @@ FP_TURN_MIN=120 FP_TURN_MAX=225 $ISAAC_PY rl/eval_track.py --reference REF.npz \
     --checkpoint OUT_C/model_2497.pt --out VIDEO --seconds 25 --randomize 0 --record-video
 ```
 
-**换笔**：在命令前加环境变量，例如 `PEN_RADIUS=0.0055`、`PEN_LENGTH=0.18`、`PEN_MASS=0.02`，
-微调时用 `--resume` 接 v3 鲁棒版、500 次迭代。
+**Other pens**: prefix the command with an environment variable, e.g. `PEN_RADIUS=0.0055`, `PEN_LENGTH=0.18`,
+`PEN_MASS=0.02`; fine-tune with `--resume` from the v3 robust policy for 500 iterations.
 
-**直接用存档的推荐策略评测**
+**Evaluate the archived recommended policy directly**
 
 ```bash
 cd pen && FP_TURN_MIN=120 FP_TURN_MAX=225 $ISAAC_PY rl/eval_track.py \
@@ -627,38 +661,39 @@ cd pen && FP_TURN_MIN=120 FP_TURN_MAX=225 $ISAAC_PY rl/eval_track.py \
 
 ---
 
-## 13. 参考文献与资料
+## 13. References and resources
 
-我们对照原文写的（iCEM 的原文在仓库 `paper/` 下；RoboPSer 的 PDF 未放进仓库，请按 arXiv 编号获取）：
+Written against the original text (the iCEM paper is in `paper/`; the RoboPSer PDF is not in the repository, obtain it
+by its arXiv number):
 
 1. C. Pinneri, S. Sawant, S. Blaes, J. Achterhold, J. Stückler, M. Rolínek, G. Martius.
-   *Sample-efficient Cross-Entropy Method for Real-time Planning.* CoRL 2020.（`paper/pinneri21a.pdf`）
-   — 规划用的 iCEM：有色噪声采样、精英复用、均值平移热启动。我们是改写，不是原样移植，种群大小固定
-   （PhysX 的并行环境数预先分配）。
+   *Sample-efficient Cross-Entropy Method for Real-time Planning.* CoRL 2020. (`paper/pinneri21a.pdf`)
+   — the iCEM used for planning: coloured-noise sampling, elite reuse, shifted-mean warm start. Ours is an adaptation,
+   not a port; the population size is fixed because PhysX preallocates the parallel environments.
 2. X. Liu, H. Cui, X. Feng, H. Wang, L. Yi.
-   *RoboPSer: Reliable and Diverse Robotic Pen Spinning via Guided Model-to-Policy Refinement.*
-   arXiv:2611.41908v2.
-   — “定向的低维修正搜索”和“用短脉冲表示修正”两个思路的来源，对应本报告 5.2 节的定向短推提议。
-   我们只借了思路做了简化版，没有复现该论文的方法。
+   *RoboPSer: Reliable and Diverse Robotic Pen Spinning via Guided Model-to-Policy Refinement.* arXiv:2611.41908v2.
+   — source of the two ideas "directed low-dimensional repair search" and "corrections as short pulses", which became
+   the directed pulse proposals of section 5.2. We only borrowed the idea in a simplified form; we did not reproduce
+   the method of that paper.
 
-方法上参考、按通行引用写出的（未在仓库里存原文，引用信息凭记忆，投稿或正式引用前请核对）：
+Methods we relied on, cited in the usual form (the originals are not in the repository and the citation details are
+from memory; please verify them before formal use):
 
 3. J. Schulman, F. Wolski, P. Dhariwal, A. Radford, O. Klimov. *Proximal Policy Optimization Algorithms.*
-   arXiv:1707.06347, 2017. — 策略训练算法。
+   arXiv:1707.06347, 2017. — the policy training algorithm.
 4. J. Schulman, P. Moritz, S. Levine, M. Jordan, P. Abbeel.
-   *High-Dimensional Continuous Control Using Generalized Advantage Estimation.* ICLR 2016. — 优势估计（λ = 0.95）。
+   *High-Dimensional Continuous Control Using Generalized Advantage Estimation.* ICLR 2016. — advantage estimation (λ = 0.95).
 5. X. B. Peng, P. Abbeel, S. Levine, M. van de Panne.
    *DeepMimic: Example-Guided Deep Reinforcement Learning of Physics-Based Character Skills.*
-   ACM Transactions on Graphics (SIGGRAPH) 2018. — 参考状态初始化、跟踪奖励、提前终止。
+   ACM Transactions on Graphics (SIGGRAPH) 2018. — reference state initialisation, tracking reward, early termination.
 6. N. Rudin, D. Hoeller, P. Reist, M. Hutter.
    *Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning.* CoRL 2021.
-   — 所用 PPO 实现 `rsl_rl`（本项目版本 3.1.2）的出处。
-7. M. Mittal 等. *Orbit: A Unified Simulation Framework for Interactive Robot Learning Environments.*
-   IEEE Robotics and Automation Letters, 2023. — Isaac Lab 的前身和出处；物理引擎为 NVIDIA PhysX。
+   — origin of the PPO implementation `rsl_rl` (version 3.1.2 here).
+7. M. Mittal et al. *Orbit: A Unified Simulation Framework for Interactive Robot Learning Environments.*
+   IEEE Robotics and Automation Letters, 2023. — predecessor and reference of Isaac Lab; the physics engine is NVIDIA PhysX.
 
-其他资料：
+Other resources:
 
-8. FingerPass 教学视频：bilibili BV1YG411x7fk 第 17 集 — 动作定义的依据（指缝记号 12/23/34，拇指不参与）。
-9. 上游代码库：`github.com/jianglongye/dexterous-astra`（本仓库的 `upstream` 远端）。
-10. 机械手模型：Sharpa Wave 原厂 USD 模型，未做修改。
-
+8. FingerPass tutorial video: bilibili BV1YG411x7fk, part 17 — basis of the motion definition (gap notation 12/23/34, thumb not involved).
+9. Upstream code base: `github.com/jianglongye/dexterous-astra` (the `upstream` remote of this repository).
+10. Hand model: original Sharpa Wave USD model, unmodified.
